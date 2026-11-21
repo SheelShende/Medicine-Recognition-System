@@ -89,10 +89,10 @@ export default function Chatbox({ drugName }) {
       flexDirection: 'column', 
       height: '450px', 
       marginTop: '1.5rem',
-      background: 'rgba(15, 23, 42, 0.4)', 
+      background: '#FFFFFF', 
       borderRadius: '24px',
-      border: '1px solid rgba(255, 255, 255, 0.05)',
-      boxShadow: '0 10px 40px -10px rgba(0,0,0,0.3)',
+      border: '1px solid #E5EAE6',
+      boxShadow: '0 10px 30px -10px rgba(27, 42, 34, 0.08)',
       overflow: 'hidden'
     }}>
       
@@ -109,14 +109,14 @@ export default function Chatbox({ drugName }) {
           <div style={{ 
             margin: 'auto', 
             textAlign: 'center', 
-            color: '#64748b', 
+            color: '#526058', 
             fontSize: '0.95rem',
-            background: 'rgba(255,255,255,0.03)',
+            background: '#FAF8F5',
             padding: '1rem 1.5rem',
             borderRadius: '100px',
-            border: '1px solid rgba(255,255,255,0.02)'
+            border: '1px solid #EBE5DA'
           }}>
-            Ask a medical question about <span style={{color: '#e2e8f0', fontWeight: '500'}}>{drugName}</span>
+            Ask a medical question about <span style={{color: '#2D6A4F', fontWeight: '600'}}>{drugName}</span>
           </div>
         )}
         
@@ -127,39 +127,37 @@ export default function Chatbox({ drugName }) {
           return (
             <div key={index} style={{ 
               alignSelf: isBot ? 'flex-start' : 'flex-end',
-              background: isBot ? 'rgba(30, 41, 59, 0.7)' : 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
-              backdropFilter: isBot ? 'blur(10px)' : 'none',
-              color: isBot ? '#e2e8f0' : '#ffffff',
+              background: isBot ? '#F4F7F5' : 'linear-gradient(135deg, #2D6A4F 0%, #40916C 100%)',
+              color: isBot ? '#1B2A22' : '#FFFFFF',
               padding: '1rem 1.25rem',
               borderRadius: isBot ? '20px 20px 20px 4px' : '20px 20px 4px 20px',
               maxWidth: '80%',
               lineHeight: '1.6',
               fontSize: '0.95rem',
-              border: isBot ? '1px solid rgba(255, 255, 255, 0.08)' : 'none',
-              boxShadow: isBot ? '0 4px 6px -1px rgba(0, 0, 0, 0.1)' : '0 10px 25px -5px rgba(37, 99, 235, 0.4)',
-              animation: 'chatBubbleFade 0.4s ease-out' // Smooth entry for the bubble itself
+              border: isBot ? '1px solid #E5EAE6' : 'none',
+              boxShadow: isBot ? '0 2px 6px rgba(27, 42, 34, 0.04)' : '0 6px 16px -4px rgba(45, 106, 79, 0.35)',
+              animation: 'chatBubbleFade 0.4s ease-out'
             }}>
               
               {source === 'fda' && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '10px', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: '700', color: '#10b981', width: 'fit-content' }}>
-                  <span style={{ fontSize: '0.9rem'}}>🛡️</span> FDA VERIFIED
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginBottom: '10px', padding: '3px 10px', borderRadius: '9999px', background: '#E9F5EE', border: '1px solid #B7E4C7', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: '700', color: '#1B4332' }}>
+                  <span style={{ fontSize: '0.85rem'}}>🛡️</span> FDA VERIFIED
                 </div>
               )}
               
               {source === 'ai' && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '10px', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: '700', color: '#a855f7', width: 'fit-content' }}>
-                  <span style={{ fontSize: '0.9rem'}}>✨</span> AI KNOWLEDGE
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginBottom: '10px', padding: '3px 10px', borderRadius: '9999px', background: '#FEF3C7', border: '1px solid #FDE68A', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: '700', color: '#B45309' }}>
+                  <span style={{ fontSize: '0.85rem'}}>✨</span> AI KNOWLEDGE
                 </div>
               )}
 
               {source === 'hybrid' && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '10px', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: '700', color: '#60a5fa', width: 'fit-content' }}>
-                  <span style={{ fontSize: '0.9rem'}}>🔄</span> FDA + AI CONTEXT
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginBottom: '10px', padding: '3px 10px', borderRadius: '9999px', background: '#EDF6F9', border: '1px solid #BEE3DB', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: '700', color: '#264653' }}>
+                  <span style={{ fontSize: '0.85rem'}}>🔄</span> FDA + AI CONTEXT
                 </div>
               )}
 
               <div style={{ whiteSpace: 'pre-wrap', fontWeight: isBot ? '400' : '500' }}>
-                {/* 3. Apply the streaming effect only to the AI's cleaned text */}
                 {isBot ? <StreamingText text={cleanText} /> : cleanText}
               </div>
             </div>
@@ -169,12 +167,12 @@ export default function Chatbox({ drugName }) {
         {loading && (
           <div style={{ 
             alignSelf: 'flex-start', 
-            background: 'rgba(30, 41, 59, 0.5)', 
+            background: '#F4F7F5', 
             padding: '1rem 1.25rem', 
             borderRadius: '20px 20px 20px 4px',
-            color: '#94a3b8',
+            color: '#526058',
             fontSize: '0.9rem',
-            border: '1px solid rgba(255, 255, 255, 0.05)',
+            border: '1px solid #E5EAE6',
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
@@ -187,16 +185,16 @@ export default function Chatbox({ drugName }) {
 
       <div style={{ 
         padding: '1rem', 
-        background: 'rgba(15, 23, 42, 0.8)',
-        borderTop: '1px solid rgba(255, 255, 255, 0.05)' 
+        background: '#FAF8F5',
+        borderTop: '1px solid #E5EAE6' 
       }}>
         <div style={{
           display: 'flex',
-          background: '#0f172a',
+          background: '#FFFFFF',
           borderRadius: '9999px', 
           padding: '0.35rem 0.35rem 0.35rem 1.25rem',
-          border: '1px solid rgba(255, 255, 255, 0.1)',
-          boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.2)'
+          border: '1px solid #D8E2DC',
+          boxShadow: 'inset 0 1px 2px rgba(27, 42, 34, 0.04)'
         }}>
           <input 
             type="text" 
@@ -208,7 +206,7 @@ export default function Chatbox({ drugName }) {
               flex: 1,
               background: 'transparent', 
               border: 'none',
-              color: '#f8fafc',
+              color: '#1B2A22',
               fontSize: '0.95rem',
               outline: 'none'
             }}
@@ -218,8 +216,8 @@ export default function Chatbox({ drugName }) {
             disabled={loading || !question.trim()}
             style={{
               padding: '0.6rem 1.5rem',
-              background: (loading || !question.trim()) ? '#334155' : 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
-              color: (loading || !question.trim()) ? '#94a3b8' : 'white',
+              background: (loading || !question.trim()) ? '#E5EAE6' : 'linear-gradient(135deg, #2D6A4F 0%, #40916C 100%)',
+              color: (loading || !question.trim()) ? '#8A9A91' : '#FFFFFF',
               border: 'none',
               borderRadius: '9999px',
               cursor: (loading || !question.trim()) ? 'not-allowed' : 'pointer',
@@ -227,7 +225,7 @@ export default function Chatbox({ drugName }) {
               fontSize: '0.9rem',
               letterSpacing: '0.5px',
               transition: 'all 0.2s ease',
-              boxShadow: (loading || !question.trim()) ? 'none' : '0 4px 12px rgba(37, 99, 235, 0.3)'
+              boxShadow: (loading || !question.trim()) ? 'none' : '0 4px 12px rgba(45, 106, 79, 0.3)'
             }}
           >
             Send

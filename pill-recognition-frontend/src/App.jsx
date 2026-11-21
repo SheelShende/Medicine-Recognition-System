@@ -54,15 +54,15 @@ export default function App() {
       minHeight: '100vh',
       width: '100vw', 
       margin: 0,
-      backgroundColor: '#020617', 
-      backgroundImage: 'radial-gradient(circle at 50% 0%, #1e293b 0%, #020617 70%)',
-      color: '#f8fafc', 
+      backgroundColor: '#F8FAF8', 
+      backgroundImage: 'radial-gradient(circle at 50% 0%, #F4EFE6 0%, #F8FAF8 65%)',
+      color: '#1B2A22', 
       fontFamily: 'Inter, system-ui, sans-serif',
       padding: '4rem 2rem',
       overflowX: 'hidden' 
     }}>
       
-      {/* Dynamic Container: 750px wide initially, expands to 1100px when chat is active */}
+      {/* Dynamic Container */}
       <div style={{ 
         maxWidth: identifiedDrug ? '1100px' : '750px', 
         margin: '0 auto', 
@@ -76,14 +76,14 @@ export default function App() {
             fontSize: '2.5rem', 
             fontWeight: '800', 
             margin: '0 0 1rem 0',
-            background: 'linear-gradient(135deg, #60a5fa 0%, #a855f7 100%)',
+            background: 'linear-gradient(135deg, #1B4332 0%, #40916C 100%)',
             WebkitBackgroundClip: 'text',
             WebkitTextFillColor: 'transparent',
             lineHeight: '1.2'
           }}>
             GenAI Medicine Tracker
           </h1>
-          <p style={{ color: '#94a3b8', fontSize: '1.05rem', margin: 0, lineHeight: '1.5' }}>
+          <p style={{ color: '#526058', fontSize: '1.05rem', margin: 0, lineHeight: '1.5' }}>
             Upload a pill image to analyze its FDA profile and chat with the medical AI.
           </p>
         </div>
@@ -99,14 +99,13 @@ export default function App() {
           
           {/* LEFT COLUMN: Scanner Card */}
           <div style={{
-            background: 'rgba(15, 23, 42, 0.6)',
-            border: '1px solid rgba(255, 255, 255, 0.05)',
+            background: '#FFFFFF',
+            border: '1px solid #E5EAE6',
             borderRadius: '24px',
             padding: '2rem',
-            boxShadow: '0 10px 40px -10px rgba(0,0,0,0.3)',
-            backdropFilter: 'blur(10px)',
+            boxShadow: '0 10px 30px -10px rgba(27, 42, 34, 0.08)',
           }}>
-            <h2 style={{ fontSize: '1.2rem', fontWeight: '600', margin: '0 0 1.25rem 0', textAlign: 'center' }}>
+            <h2 style={{ fontSize: '1.2rem', fontWeight: '600', color: '#1B2A22', margin: '0 0 1.25rem 0', textAlign: 'center' }}>
               Upload Image
             </h2>
 
@@ -116,11 +115,11 @@ export default function App() {
               alignItems: 'center',
               justifyContent: 'center',
               width: '100%',
-              height: '220px', // Hard-lock the height of the container
-              border: '2px dashed rgba(255, 255, 255, 0.15)',
+              height: '220px',
+              border: '2px dashed #C7D6CC',
               borderRadius: '16px',
               cursor: 'pointer',
-              backgroundColor: 'rgba(255, 255, 255, 0.02)',
+              backgroundColor: '#FAF8F5',
               marginBottom: '1.5rem',
               position: 'relative',
               overflow: 'hidden'
@@ -135,19 +134,18 @@ export default function App() {
                     style={{ 
                       width: '100%', 
                       height: '100%', 
-                      maxHeight: '180px', // Keep the image strictly constrained
-                      objectFit: 'contain', // Ensure the whole pill/box is visible without cropping
+                      maxHeight: '180px',
+                      objectFit: 'contain',
                       padding: '1rem',
                       opacity: isScanning ? 0.5 : 1 
                     }} 
                   />
-                  {/* The HUD Laser Animation */}
                   {isScanning && <div className="scanner-laser" />}
                 </>
               ) : (
-                <div style={{ textAlign: 'center', color: '#64748b', padding: '2rem' }}>
+                <div style={{ textAlign: 'center', color: '#6B7B72', padding: '2rem' }}>
                   <span style={{ fontSize: '2.5rem', display: 'block', marginBottom: '0.75rem' }}>📸</span>
-                  <span style={{ fontWeight: '500', color: '#cbd5e1' }}>Click to upload</span>
+                  <span style={{ fontWeight: '600', color: '#1B2A22' }}>Click to upload</span>
                   <div style={{ fontSize: '0.85rem', marginTop: '0.5rem' }}>PNG, JPG up to 5MB</div>
                 </div>
               )}
@@ -159,14 +157,14 @@ export default function App() {
               style={{
                 width: '100%',
                 padding: '1rem',
-                background: (!selectedFile || isScanning) ? '#1e293b' : 'linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%)',
-                color: (!selectedFile || isScanning) ? '#64748b' : 'white',
+                background: (!selectedFile || isScanning) ? '#E5EAE6' : 'linear-gradient(135deg, #2D6A4F 0%, #40916C 100%)',
+                color: (!selectedFile || isScanning) ? '#8A9A91' : '#FFFFFF',
                 border: 'none',
                 borderRadius: '12px',
                 fontSize: '1rem',
                 fontWeight: '600',
                 cursor: (!selectedFile || isScanning) ? 'not-allowed' : 'pointer',
-                boxShadow: (!selectedFile || isScanning) ? 'none' : '0 4px 15px rgba(37, 99, 235, 0.4)',
+                boxShadow: (!selectedFile || isScanning) ? 'none' : '0 6px 16px -4px rgba(45, 106, 79, 0.35)',
                 transition: 'all 0.2s ease',
               }}
             >
@@ -184,9 +182,9 @@ export default function App() {
                     display: 'flex',
                     alignItems: 'center',
                     gap: '0.5rem',
-                    background: 'rgba(16, 185, 129, 0.1)',
-                    border: '1px solid rgba(16, 185, 129, 0.3)',
-                    color: '#34d399',
+                    background: '#E9F5EE',
+                    border: '1px solid #B7E4C7',
+                    color: '#1B4332',
                     padding: '0.5rem 1.25rem',
                     borderRadius: '9999px',
                     fontSize: '1.05rem',
@@ -194,12 +192,11 @@ export default function App() {
                   }}>
                     <span style={{ fontSize: '1.2rem' }}>✓</span> {identifiedDrug}
                   </div>
-                  <span style={{ color: '#64748b', fontSize: '0.9rem', fontWeight: '500' }}>Active Medical Profile</span>
+                  <span style={{ color: '#526058', fontSize: '0.9rem', fontWeight: '500' }}>Active Medical Profile</span>
                 </div>
                 <Chatbox drugName={identifiedDrug} />
               </div>
             ) : (
-              /* IDLE STATE: 3 Feature Cards to fill empty space */
               <div style={{ 
                 display: 'flex', 
                 flexDirection: 'column', 
@@ -221,14 +218,13 @@ export default function App() {
             from { opacity: 0; transform: translateX(10px); }
             to { opacity: 1; transform: translateX(0); }
           }
-          /* High-Tech Laser Sweep Animation */
           .scanner-laser {
             position: absolute;
             left: 0;
             width: 100%;
             height: 3px;
-            background: #60a5fa;
-            box-shadow: 0 0 15px 5px rgba(96, 165, 250, 0.5);
+            background: #52B788;
+            box-shadow: 0 0 15px 4px rgba(82, 183, 136, 0.5);
             animation: sweep 2s ease-in-out infinite;
             z-index: 10;
           }
@@ -243,24 +239,24 @@ export default function App() {
   );
 }
 
-// Reusable micro-component for the idle state
 function FeatureCard({ icon, title, desc }) {
   return (
     <div style={{
-      background: 'rgba(255, 255, 255, 0.02)',
-      border: '1px solid rgba(255, 255, 255, 0.05)',
+      background: '#FFFFFF',
+      border: '1px solid #E5EAE6',
       borderRadius: '16px',
       padding: '1.25rem 1.5rem',
       display: 'flex',
       alignItems: 'center',
-      gap: '1.25rem'
+      gap: '1.25rem',
+      boxShadow: '0 4px 12px -4px rgba(27, 42, 34, 0.05)'
     }}>
-      <div style={{ fontSize: '2rem', background: 'rgba(255, 255, 255, 0.05)', padding: '0.75rem', borderRadius: '12px' }}>
+      <div style={{ fontSize: '2rem', background: '#FAF8F5', border: '1px solid #EBE5DA', padding: '0.75rem', borderRadius: '12px' }}>
         {icon}
       </div>
       <div>
-        <h3 style={{ margin: '0 0 0.25rem 0', fontSize: '1.05rem', color: '#e2e8f0' }}>{title}</h3>
-        <p style={{ margin: 0, fontSize: '0.9rem', color: '#94a3b8', lineHeight: '1.4' }}>{desc}</p>
+        <h3 style={{ margin: '0 0 0.25rem 0', fontSize: '1.05rem', color: '#1B2A22' }}>{title}</h3>
+        <p style={{ margin: 0, fontSize: '0.9rem', color: '#526058', lineHeight: '1.4' }}>{desc}</p>
       </div>
     </div>
   );

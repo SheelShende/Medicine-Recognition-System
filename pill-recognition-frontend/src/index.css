@@ -3,7 +3,7 @@ html, body, #root {
   padding: 0;
   width: 100%;
   min-height: 100vh;
-  background-color: #020617; /* Prevents white flashes on load */
+  background-color: #F8FAF8;
 }
 
 * {

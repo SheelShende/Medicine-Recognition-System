@@ -6,11 +6,23 @@ from dotenv import load_dotenv
 # Load the API key from your .env file
 load_dotenv()
 
-# Initialize Gemini with a low temperature (0.2) to make it factual and focused rather than creative
-llm = ChatGoogleGenerativeAI(model="gemini-3.5-flash", temperature=0.2, max_retries=0)
+# Primary model with retries enabled for temporary 503 spikes
+primary_llm = ChatGoogleGenerativeAI(
+    model="gemini-3.5-flash",
+    temperature=0.2,
+    max_retries=2
+)
+
+# Automatic fallback if gemini-3.5-flash is experiencing high demand
+fallback_llm = ChatGoogleGenerativeAI(
+    model="gemini-3.5-flash-lite",
+    temperature=0.2,
+    max_retries=2
+)
+
+llm = primary_llm.with_fallbacks([fallback_llm])
 
 def ask_medical_question(drug_name: str, question: str, fda_context: dict):
-    # The updated context-aware prompt
     prompt = PromptTemplate(
         input_variables=["drug_name", "fda_context", "question"],
         template="""
@@ -26,7 +38,7 @@ You are a highly intelligent AI assistant powering a Medicine Recognition System
 3. GENERAL KNOWLEDGE ALLOWED: If the user asks a question and the answer is NOT explicitly in the FDA record, you ARE ALLOWED to use your general medical knowledge.
 4. SOURCE CITATION (MANDATORY): You must begin your answer with a source tag so the user knows where the information originated. 
    - Start with "" if the answer is found in the FDA record.
-   - Start with "[Source: General AI Knowledge]" if the answer is not in the FDA record and you are using your pre-trained knowledge.
+   - Start with "" if the answer is not in the FDA record and you are using your pre-trained knowledge.
    - Start with "" if you combined facts from both.
 5. MEDICAL DISCLAIMER: If you provide medical information, always conclude your response with a brief reminder to consult a doctor or pharmacist.
 
@@ -34,16 +46,16 @@ USER QUESTION: {question}
 ANSWER:
 """
     )
-    
-    # LangChain's syntax to connect the correct prompt to the LLM
+
     chain = prompt | llm
-    
-    # Execute the chain passing exactly the three variables the prompt expects
-    response = chain.invoke({
-        "drug_name": drug_name,
-        "fda_context": fda_context,
-        "question": question
-    })
-    
-    # Return the raw response object so main.py's parsing logic can clean it
-    return response
+
+    try:
+        response = chain.invoke({
+            "drug_name": drug_name,
+            "fda_context": fda_context,
+            "question": question
+        })
+        return response
+    except Exception as e:
+        print(f"Chatbot API Error: {e}")
+        return "The AI service is temporarily experiencing high demand. Please wait a few seconds and ask your question again."

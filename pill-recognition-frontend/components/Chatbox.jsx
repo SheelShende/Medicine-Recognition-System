@@ -1,27 +1,55 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
+import ReactMarkdown from 'react-markdown';
 
 // 1. The new Streaming component that creates the typewriter effect
-const StreamingText = ({ text }) => {
-  const [displayedText, setDisplayedText] = useState('');
+function StreamingText({ text }) {
+  const [displayedText, setDisplayedText] = useState("");
 
   useEffect(() => {
-    let currentIndex = 0;
-    // 15ms delay creates a smooth, fast streaming effect similar to Gemini/ChatGPT
-    const intervalId = setInterval(() => {
-      setDisplayedText(text.slice(0, currentIndex));
-      currentIndex++;
-      if (currentIndex > text.length) {
-        clearInterval(intervalId);
-      }
+    let i = 0;
+    setDisplayedText("");
+    const interval = setInterval(() => {
+      i += 3; // Types smoothly without stalling on long FDA answers
+      setDisplayedText(text.slice(0, i));
+      if (i >= text.length) clearInterval(interval);
     }, 15);
-
-    // Cleanup interval on unmount
-    return () => clearInterval(intervalId);
+    return () => clearInterval(interval);
   }, [text]);
 
-  return <>{displayedText}</>;
-};
+  return (
+    <ReactMarkdown
+      components={{
+        p: ({ children }) => (
+          <p style={{ margin: '0.35rem 0', lineHeight: '1.6' }}>{children}</p>
+        ),
+        ul: ({ children }) => (
+          <ul style={{ margin: '0.4rem 0', paddingLeft: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+            {children}
+          </ul>
+        ),
+        ol: ({ children }) => (
+          <ol style={{ margin: '0.4rem 0', paddingLeft: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+            {children}
+          </ol>
+        ),
+        li: ({ children }) => (
+          <li style={{ lineHeight: '1.55' }}>{children}</li>
+        ),
+        strong: ({ children }) => (
+          <strong style={{ fontWeight: '700', color: '#1B4332' }}>{children}</strong>
+        ),
+        h3: ({ children }) => (
+          <h3 style={{ fontSize: '1rem', fontWeight: '700', color: '#1B4332', margin: '0.6rem 0 0.25rem 0', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
+            {children}
+          </h3>
+        ),
+      }}
+    >
+      {displayedText}
+    </ReactMarkdown>
+  );
+}
 
 // 2. Helper function for source badges
 const parseBotResponse = (text) => {

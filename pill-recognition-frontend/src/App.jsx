@@ -54,9 +54,9 @@ export default function App() {
       minHeight: '100vh',
       width: '100vw', 
       margin: 0,
-      backgroundColor: '#F8FAF8', 
-      backgroundImage: 'radial-gradient(circle at 50% 0%, #F4EFE6 0%, #F8FAF8 65%)',
-      color: '#1B2A22', 
+      backgroundColor: '#F4F5F0', 
+      backgroundImage: 'radial-gradient(circle at 50% 0%, #EAECE2 0%, #F4F5F0 65%)',
+      color: '#1F2D24', 
       fontFamily: 'Inter, system-ui, sans-serif',
       padding: '4rem 2rem',
       overflowX: 'hidden' 
@@ -76,14 +76,14 @@ export default function App() {
             fontSize: '2.5rem', 
             fontWeight: '800', 
             margin: '0 0 1rem 0',
-            background: 'linear-gradient(135deg, #1B4332 0%, #40916C 100%)',
+            background: 'linear-gradient(135deg, #2D4337 0%, #526E5D 100%)',
             WebkitBackgroundClip: 'text',
             WebkitTextFillColor: 'transparent',
             lineHeight: '1.2'
           }}>
             GenAI Medicine Tracker
           </h1>
-          <p style={{ color: '#526058', fontSize: '1.05rem', margin: 0, lineHeight: '1.5' }}>
+          <p style={{ color: '#56655B', fontSize: '1.05rem', margin: 0, lineHeight: '1.5' }}>
             Upload a pill image to analyze its FDA profile and chat with the medical AI.
           </p>
         </div>
@@ -99,13 +99,13 @@ export default function App() {
           
           {/* LEFT COLUMN: Scanner Card */}
           <div style={{
-            background: '#FFFFFF',
-            border: '1px solid #E5EAE6',
+            background: '#FCFDF9',
+            border: '1px solid #DCE1D5',
             borderRadius: '24px',
             padding: '2rem',
-            boxShadow: '0 10px 30px -10px rgba(27, 42, 34, 0.08)',
+            boxShadow: '0 10px 30px -10px rgba(31, 45, 36, 0.08)',
           }}>
-            <h2 style={{ fontSize: '1.2rem', fontWeight: '600', color: '#1B2A22', margin: '0 0 1.25rem 0', textAlign: 'center' }}>
+            <h2 style={{ fontSize: '1.2rem', fontWeight: '600', color: '#1F2D24', margin: '0 0 1.25rem 0', textAlign: 'center' }}>
               Upload Image
             </h2>
 
@@ -116,10 +116,10 @@ export default function App() {
               justifyContent: 'center',
               width: '100%',
               height: '220px',
-              border: '2px dashed #C7D6CC',
+              border: '2px dashed #C2CBB8',
               borderRadius: '16px',
               cursor: 'pointer',
-              backgroundColor: '#FAF8F5',
+              backgroundColor: '#F4F5F0',
               marginBottom: '1.5rem',
               position: 'relative',
               overflow: 'hidden'
@@ -143,9 +143,9 @@ export default function App() {
                   {isScanning && <div className="scanner-laser" />}
                 </>
               ) : (
-                <div style={{ textAlign: 'center', color: '#6B7B72', padding: '2rem' }}>
+                <div style={{ textAlign: 'center', color: '#69776D', padding: '2rem' }}>
                   <span style={{ fontSize: '2.5rem', display: 'block', marginBottom: '0.75rem' }}>📸</span>
-                  <span style={{ fontWeight: '600', color: '#1B2A22' }}>Click to upload</span>
+                  <span style={{ fontWeight: '600', color: '#1F2D24' }}>Click to upload</span>
                   <div style={{ fontSize: '0.85rem', marginTop: '0.5rem' }}>PNG, JPG up to 5MB</div>
                 </div>
               )}
@@ -157,14 +157,14 @@ export default function App() {
               style={{
                 width: '100%',
                 padding: '1rem',
-                background: (!selectedFile || isScanning) ? '#E5EAE6' : 'linear-gradient(135deg, #2D6A4F 0%, #40916C 100%)',
-                color: (!selectedFile || isScanning) ? '#8A9A91' : '#FFFFFF',
+                background: (!selectedFile || isScanning) ? '#E2E6DC' : 'linear-gradient(135deg, #3A5445 0%, #526E5D 100%)',
+                color: (!selectedFile || isScanning) ? '#8B988F' : '#FCFDF9',
                 border: 'none',
                 borderRadius: '12px',
                 fontSize: '1rem',
                 fontWeight: '600',
                 cursor: (!selectedFile || isScanning) ? 'not-allowed' : 'pointer',
-                boxShadow: (!selectedFile || isScanning) ? 'none' : '0 6px 16px -4px rgba(45, 106, 79, 0.35)',
+                boxShadow: (!selectedFile || isScanning) ? 'none' : '0 6px 16px -4px rgba(58, 84, 69, 0.35)',
                 transition: 'all 0.2s ease',
               }}
             >
@@ -182,9 +182,9 @@ export default function App() {
                     display: 'flex',
                     alignItems: 'center',
                     gap: '0.5rem',
-                    background: '#E9F5EE',
-                    border: '1px solid #B7E4C7',
-                    color: '#1B4332',
+                    background: '#E6EFE8',
+                    border: '1px solid #BDD1C2',
+                    color: '#2D4337',
                     padding: '0.5rem 1.25rem',
                     borderRadius: '9999px',
                     fontSize: '1.05rem',
@@ -192,7 +192,7 @@ export default function App() {
                   }}>
                     <span style={{ fontSize: '1.2rem' }}>✓</span> {identifiedDrug}
                   </div>
-                  <span style={{ color: '#526058', fontSize: '0.9rem', fontWeight: '500' }}>Active Medical Profile</span>
+                  <span style={{ color: '#56655B', fontSize: '0.9rem', fontWeight: '500' }}>Active Medical Profile</span>
                 </div>
                 <Chatbox drugName={identifiedDrug} />
               </div>
@@ -223,8 +223,8 @@ export default function App() {
             left: 0;
             width: 100%;
             height: 3px;
-            background: #52B788;
-            box-shadow: 0 0 15px 4px rgba(82, 183, 136, 0.5);
+            background: #6D8B74;
+            box-shadow: 0 0 15px 4px rgba(109, 139, 116, 0.45);
             animation: sweep 2s ease-in-out infinite;
             z-index: 10;
           }
@@ -242,21 +242,21 @@ export default function App() {
 function FeatureCard({ icon, title, desc }) {
   return (
     <div style={{
-      background: '#FFFFFF',
-      border: '1px solid #E5EAE6',
+      background: '#FCFDF9',
+      border: '1px solid #DCE1D5',
       borderRadius: '16px',
       padding: '1.25rem 1.5rem',
       display: 'flex',
       alignItems: 'center',
       gap: '1.25rem',
-      boxShadow: '0 4px 12px -4px rgba(27, 42, 34, 0.05)'
+      boxShadow: '0 4px 12px -4px rgba(31, 45, 36, 0.05)'
     }}>
-      <div style={{ fontSize: '2rem', background: '#FAF8F5', border: '1px solid #EBE5DA', padding: '0.75rem', borderRadius: '12px' }}>
+      <div style={{ fontSize: '2rem', background: '#EEF0E8', border: '1px solid #DCE1D5', padding: '0.75rem', borderRadius: '12px' }}>
         {icon}
       </div>
       <div>
-        <h3 style={{ margin: '0 0 0.25rem 0', fontSize: '1.05rem', color: '#1B2A22' }}>{title}</h3>
-        <p style={{ margin: 0, fontSize: '0.9rem', color: '#526058', lineHeight: '1.4' }}>{desc}</p>
+        <h3 style={{ margin: '0 0 0.25rem 0', fontSize: '1.05rem', color: '#1F2D24' }}>{title}</h3>
+        <p style={{ margin: 0, fontSize: '0.9rem', color: '#56655B', lineHeight: '1.4' }}>{desc}</p>
       </div>
     </div>
   );

@@ -37,10 +37,10 @@ function StreamingText({ text }) {
           <li style={{ lineHeight: '1.55' }}>{children}</li>
         ),
         strong: ({ children }) => (
-          <strong style={{ fontWeight: '700', color: '#1B4332' }}>{children}</strong>
+          <strong style={{ fontWeight: '700', color: '#2D4337' }}>{children}</strong>
         ),
         h3: ({ children }) => (
-          <h3 style={{ fontSize: '1rem', fontWeight: '700', color: '#1B4332', margin: '0.6rem 0 0.25rem 0', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
+          <h3 style={{ fontSize: '1rem', fontWeight: '700', color: '#2D4337', margin: '0.6rem 0 0.25rem 0', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
             {children}
           </h3>
         ),
@@ -111,16 +111,16 @@ export default function Chatbox({ drugName }) {
     }
   };
 
-  return (
+   return (
     <div style={{ 
       display: 'flex', 
       flexDirection: 'column', 
       height: '450px', 
       marginTop: '1.5rem',
-      background: '#FFFFFF', 
+      background: '#FCFDF9', 
       borderRadius: '24px',
-      border: '1px solid #E5EAE6',
-      boxShadow: '0 10px 30px -10px rgba(27, 42, 34, 0.08)',
+      border: '1px solid #DCE1D5',
+      boxShadow: '0 10px 30px -10px rgba(31, 45, 36, 0.08)',
       overflow: 'hidden'
     }}>
       
@@ -137,14 +137,14 @@ export default function Chatbox({ drugName }) {
           <div style={{ 
             margin: 'auto', 
             textAlign: 'center', 
-            color: '#526058', 
+            color: '#56655B', 
             fontSize: '0.95rem',
-            background: '#FAF8F5',
+            background: '#EEF0E8',
             padding: '1rem 1.5rem',
             borderRadius: '100px',
-            border: '1px solid #EBE5DA'
+            border: '1px solid #DCE1D5'
           }}>
-            Ask a medical question about <span style={{color: '#2D6A4F', fontWeight: '600'}}>{drugName}</span>
+            Ask a medical question about <span style={{color: '#3A5445', fontWeight: '600'}}>{drugName}</span>
           </div>
         )}
         
@@ -155,37 +155,37 @@ export default function Chatbox({ drugName }) {
           return (
             <div key={index} style={{ 
               alignSelf: isBot ? 'flex-start' : 'flex-end',
-              background: isBot ? '#F4F7F5' : 'linear-gradient(135deg, #2D6A4F 0%, #40916C 100%)',
-              color: isBot ? '#1B2A22' : '#FFFFFF',
+              background: isBot ? '#EEF0E8' : 'linear-gradient(135deg, #3A5445 0%, #526E5D 100%)',
+              color: isBot ? '#1F2D24' : '#FCFDF9',
               padding: '1rem 1.25rem',
               borderRadius: isBot ? '20px 20px 20px 4px' : '20px 20px 4px 20px',
               maxWidth: '80%',
               lineHeight: '1.6',
               fontSize: '0.95rem',
-              border: isBot ? '1px solid #E5EAE6' : 'none',
-              boxShadow: isBot ? '0 2px 6px rgba(27, 42, 34, 0.04)' : '0 6px 16px -4px rgba(45, 106, 79, 0.35)',
+              border: isBot ? '1px solid #DCE1D5' : 'none',
+              boxShadow: isBot ? '0 2px 6px rgba(31, 45, 36, 0.04)' : '0 6px 16px -4px rgba(58, 84, 69, 0.35)',
               animation: 'chatBubbleFade 0.4s ease-out'
             }}>
               
               {source === 'fda' && (
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginBottom: '10px', padding: '3px 10px', borderRadius: '9999px', background: '#E9F5EE', border: '1px solid #B7E4C7', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: '700', color: '#1B4332' }}>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginBottom: '10px', padding: '3px 10px', borderRadius: '9999px', background: '#E6EFE8', border: '1px solid #BDD1C2', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: '700', color: '#2D4337' }}>
                   <span style={{ fontSize: '0.85rem'}}>🛡️</span> FDA VERIFIED
                 </div>
               )}
               
               {source === 'ai' && (
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginBottom: '10px', padding: '3px 10px', borderRadius: '9999px', background: '#FEF3C7', border: '1px solid #FDE68A', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: '700', color: '#B45309' }}>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginBottom: '10px', padding: '3px 10px', borderRadius: '9999px', background: '#F4EFE3', border: '1px solid #DDD0B6', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: '700', color: '#7D5A2A' }}>
                   <span style={{ fontSize: '0.85rem'}}>✨</span> AI KNOWLEDGE
                 </div>
               )}
 
               {source === 'hybrid' && (
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginBottom: '10px', padding: '3px 10px', borderRadius: '9999px', background: '#EDF6F9', border: '1px solid #BEE3DB', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: '700', color: '#264653' }}>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginBottom: '10px', padding: '3px 10px', borderRadius: '9999px', background: '#E7EFF0', border: '1px solid #BFD3D6', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: '700', color: '#2E5258' }}>
                   <span style={{ fontSize: '0.85rem'}}>🔄</span> FDA + AI CONTEXT
                 </div>
               )}
 
-              <div style={{ whiteSpace: 'pre-wrap', fontWeight: isBot ? '400' : '500' }}>
+              <div style={{ whiteSpace: isBot ? 'normal' : 'pre-wrap', fontWeight: isBot ? '400' : '500' }}>
                 {isBot ? <StreamingText text={cleanText} /> : cleanText}
               </div>
             </div>
@@ -195,12 +195,12 @@ export default function Chatbox({ drugName }) {
         {loading && (
           <div style={{ 
             alignSelf: 'flex-start', 
-            background: '#F4F7F5', 
+            background: '#EEF0E8', 
             padding: '1rem 1.25rem', 
             borderRadius: '20px 20px 20px 4px',
-            color: '#526058',
+            color: '#56655B',
             fontSize: '0.9rem',
-            border: '1px solid #E5EAE6',
+            border: '1px solid #DCE1D5',
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
@@ -213,16 +213,16 @@ export default function Chatbox({ drugName }) {
 
       <div style={{ 
         padding: '1rem', 
-        background: '#FAF8F5',
-        borderTop: '1px solid #E5EAE6' 
+        background: '#F4F5F0',
+        borderTop: '1px solid #DCE1D5' 
       }}>
         <div style={{
           display: 'flex',
-          background: '#FFFFFF',
+          background: '#FCFDF9',
           borderRadius: '9999px', 
           padding: '0.35rem 0.35rem 0.35rem 1.25rem',
-          border: '1px solid #D8E2DC',
-          boxShadow: 'inset 0 1px 2px rgba(27, 42, 34, 0.04)'
+          border: '1px solid #C8D0BE',
+          boxShadow: 'inset 0 1px 2px rgba(31, 45, 36, 0.04)'
         }}>
           <input 
             type="text" 
@@ -234,7 +234,7 @@ export default function Chatbox({ drugName }) {
               flex: 1,
               background: 'transparent', 
               border: 'none',
-              color: '#1B2A22',
+              color: '#1F2D24',
               fontSize: '0.95rem',
               outline: 'none'
             }}
@@ -244,8 +244,8 @@ export default function Chatbox({ drugName }) {
             disabled={loading || !question.trim()}
             style={{
               padding: '0.6rem 1.5rem',
-              background: (loading || !question.trim()) ? '#E5EAE6' : 'linear-gradient(135deg, #2D6A4F 0%, #40916C 100%)',
-              color: (loading || !question.trim()) ? '#8A9A91' : '#FFFFFF',
+              background: (loading || !question.trim()) ? '#E2E6DC' : 'linear-gradient(135deg, #3A5445 0%, #526E5D 100%)',
+              color: (loading || !question.trim()) ? '#8B988F' : '#FCFDF9',
               border: 'none',
               borderRadius: '9999px',
               cursor: (loading || !question.trim()) ? 'not-allowed' : 'pointer',
@@ -253,7 +253,7 @@ export default function Chatbox({ drugName }) {
               fontSize: '0.9rem',
               letterSpacing: '0.5px',
               transition: 'all 0.2s ease',
-              boxShadow: (loading || !question.trim()) ? 'none' : '0 4px 12px rgba(45, 106, 79, 0.3)'
+              boxShadow: (loading || !question.trim()) ? 'none' : '0 4px 12px rgba(58, 84, 69, 0.3)'
             }}
           >
             Send

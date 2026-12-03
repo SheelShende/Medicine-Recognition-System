@@ -1,26 +1,34 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import imageCompression from 'browser-image-compression';
+import { supabase } from './supabaseClient';
 import Chatbox from '../components/Chatbox';
 import HomePage from './pages/HomePage';
 import ScannerPage from './pages/ScannerPage';
 import CabinetPage from './pages/CabinetPage';
 import RecentScansPage from './pages/RecentScansPage';
+import AuthPage from './pages/AuthPage';
 
-const DEFAULT_RECENT_SCANS = [
-  { id: 'seed-1', name: 'Ibuprofen', dose: '400mg', time: '10m ago' },
-  { id: 'seed-2', name: 'Amoxicillin', dose: '500mg', time: '1h ago' },
-  { id: 'seed-3', name: 'Cetirizine', dose: '10mg', time: 'Today' },
-];
-
-const DEFAULT_CABINET = [
-  { id: 'cab-1', name: 'Vitamin D3', schedule: '1 tablet daily', taken: true, starred: true },
-  { id: 'cab-2', name: 'Gentle Iron', schedule: '2 capsules with meals', taken: false, starred: false },
-];
+function formatRelativeTime(isoString) {
+  if (!isoString) return 'Just now';
+  const diffMs = Date.now() - new Date(isoString).getTime();
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return new Date(isoString).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
 
 export default function App() {
   const [activePage, setActivePage] = useState('home');
   const [topSearch, setTopSearch] = useState('');
+
+  // Auth State
+  const [user, setUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authNotice, setAuthNotice] = useState('');
+  const [postAuthPage, setPostAuthPage] = useState('cabinet');
 
   // Scanner & Chat State
   const [selectedFile, setSelectedFile] = useState(null);
@@ -30,49 +38,130 @@ export default function App() {
   const [queuedPrompt, setQueuedPrompt] = useState(null);
   const [threadsByDrug, setThreadsByDrug] = useState({});
 
-  // Persisted Recent Scans & Medicine Cabinet
-  const [recentScans, setRecentScans] = useState(() => {
-    try {
-      const saved = localStorage.getItem('sagerx_recent_scans');
-      return saved ? JSON.parse(saved) : DEFAULT_RECENT_SCANS;
-    } catch {
-      return DEFAULT_RECENT_SCANS;
-    }
-  });
+  // User Data (Supabase when logged in, local session when guest)
+  const [recentScans, setRecentScans] = useState([]);
+  const [cabinet, setCabinet] = useState([]);
 
-  const [cabinet, setCabinet] = useState(() => {
-    try {
-      const saved = localStorage.getItem('sagerx_cabinet');
-      return saved ? JSON.parse(saved) : DEFAULT_CABINET;
-    } catch {
-      return DEFAULT_CABINET;
-    }
-  });
-
+  // 1. Listen to Supabase Auth Session
   useEffect(() => {
-    localStorage.setItem('sagerx_recent_scans', JSON.stringify(recentScans));
-  }, [recentScans]);
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+      setAuthLoading(false);
+    });
 
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  // 2. Load User's Cabinet & Recent Scans from Supabase on Login
   useEffect(() => {
-    localStorage.setItem('sagerx_cabinet', JSON.stringify(cabinet));
-  }, [cabinet]);
+    if (!user) {
+      setCabinet([]);
+      setRecentScans([]);
+      return;
+    }
+
+    const fetchUserData = async () => {
+      const [cabinetRes, scansRes] = await Promise.all([
+        supabase
+          .from('medicine_cabinet')
+          .select('*')
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('recent_scans')
+          .select('*')
+          .eq('user_id', user.id)
+          .order('scanned_at', { ascending: false })
+          .limit(20),
+      ]);
+
+      if (!cabinetRes.error && cabinetRes.data) {
+        setCabinet(cabinetRes.data);
+      }
+
+      if (!scansRes.error && scansRes.data) {
+        setRecentScans(
+          scansRes.data.map((row) => ({
+            id: row.id,
+            name: row.name,
+            dose: row.dose,
+            time: formatRelativeTime(row.scanned_at),
+          }))
+        );
+      }
+    };
+
+    fetchUserData();
+  }, [user]);
 
   const navigateTo = (page) => {
+    setAuthNotice('');
     setActivePage(page);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const addToRecentScans = (drugName, label = 'Scanned Rx') => {
-    if (!drugName || drugName.toLowerCase() === 'unknown') return;
-    setRecentScans((prev) => {
-      const filtered = prev.filter((item) => item.name.toLowerCase() !== drugName.toLowerCase());
-      return [
-        { id: Date.now().toString(), name: drugName, dose: label, time: 'Just now' },
-        ...filtered,
-      ].slice(0, 15);
-    });
+  const requireAuth = (noticeMessage, returnTo = 'cabinet') => {
+    setAuthNotice(noticeMessage);
+    setPostAuthPage(returnTo);
+    setActivePage('auth');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    navigateTo('home');
+  };
+
+  // --- RECENT SCANS (Synced to Supabase if logged in) ---
+  const addToRecentScans = async (drugName, label = 'Scanned Rx') => {
+    if (!drugName || drugName.toLowerCase() === 'unknown') return;
+
+    if (!user) {
+      setRecentScans((prev) => {
+        const filtered = prev.filter((item) => item.name.toLowerCase() !== drugName.toLowerCase());
+        return [{ id: Date.now().toString(), name: drugName, dose: label, time: 'Just now' }, ...filtered].slice(0, 15);
+      });
+      return;
+    }
+
+    // Deduplicate existing entry for this drug, then insert fresh timestamp
+    await supabase.from('recent_scans').delete().eq('user_id', user.id).ilike('name', drugName);
+
+    const { data, error } = await supabase
+      .from('recent_scans')
+      .insert({ user_id: user.id, name: drugName, dose: label })
+      .select()
+      .single();
+
+    if (!error && data) {
+      setRecentScans((prev) => {
+        const filtered = prev.filter((item) => item.name.toLowerCase() !== drugName.toLowerCase());
+        return [{ id: data.id, name: data.name, dose: data.dose, time: 'Just now' }, ...filtered].slice(0, 20);
+      });
+    }
+  };
+
+  const handleDeleteScan = async (id) => {
+    setRecentScans((prev) => prev.filter((s) => s.id !== id));
+    if (user) {
+      await supabase.from('recent_scans').delete().eq('id', id).eq('user_id', user.id);
+    }
+  };
+
+  const handleClearHistory = async () => {
+    setRecentScans([]);
+    if (user) {
+      await supabase.from('recent_scans').delete().eq('user_id', user.id);
+    }
+  };
+
+  // --- SCANNER PIPELINE (Unchanged Backend) ---
   const handleFileChange = (e) => {
     const file = e.target.files[0];
     if (file) {
@@ -86,12 +175,7 @@ export default function App() {
     setIsScanning(true);
 
     try {
-      const options = {
-        maxSizeMB: 0.5,
-        maxWidthOrHeight: 1024,
-        useWebWorker: true,
-      };
-
+      const options = { maxSizeMB: 0.5, maxWidthOrHeight: 1024, useWebWorker: true };
       const compressedFile = await imageCompression(selectedFile, options);
       const formData = new FormData();
       formData.append('file', compressedFile, selectedFile.name);
@@ -132,30 +216,83 @@ export default function App() {
     navigateTo('scanner');
   };
 
-  // Cabinet Helpers
+  // --- MEDICINE CABINET (Supabase CRUD) ---
   const isInCabinet = cabinet.some(
     (item) => item.name.toLowerCase() === (identifiedDrug || '').toLowerCase()
   );
 
-  const handleAddToCabinet = (drugName, schedule = 'As directed') => {
+  const handleAddToCabinet = async (drugName, schedule = 'As directed') => {
+    if (!user) {
+      requireAuth('Sign in or create an account to save medications to your personal cabinet.', activePage);
+      return;
+    }
     if (!drugName || drugName.toLowerCase() === 'unknown') return;
     const exists = cabinet.some((c) => c.name.toLowerCase() === drugName.toLowerCase());
     if (exists) return;
-    setCabinet((prev) => [
-      { id: Date.now().toString(), name: drugName, schedule, taken: false, starred: false },
-      ...prev,
-    ]);
+
+    const { data, error } = await supabase
+      .from('medicine_cabinet')
+      .insert({
+        user_id: user.id,
+        name: drugName,
+        schedule,
+        taken: false,
+        starred: false,
+      })
+      .select()
+      .single();
+
+    if (!error && data) {
+      setCabinet((prev) => [data, ...prev]);
+    }
   };
 
-  const handleToggleActiveInCabinet = () => {
-    if (!identifiedDrug || identifiedDrug.toLowerCase() === 'unknown') return;
-    if (isInCabinet) {
-      setCabinet((prev) =>
-        prev.filter((item) => item.name.toLowerCase() !== identifiedDrug.toLowerCase())
-      );
-    } else {
-      handleAddToCabinet(identifiedDrug, 'As directed');
+  const handleToggleActiveInCabinet = async () => {
+    if (!user) {
+      requireAuth('Sign in to save scanned medications to your personal Medicine Cabinet.', 'scanner');
+      return;
     }
+    if (!identifiedDrug || identifiedDrug.toLowerCase() === 'unknown') return;
+
+    const existing = cabinet.find(
+      (item) => item.name.toLowerCase() === identifiedDrug.toLowerCase()
+    );
+
+    if (existing) {
+      await handleRemoveMedication(existing.id);
+    } else {
+      await handleAddToCabinet(identifiedDrug, 'As directed');
+    }
+  };
+
+  const handleToggleTaken = async (id) => {
+    const target = cabinet.find((m) => m.id === id);
+    if (!target || !user) return;
+    const nextTaken = !target.taken;
+
+    setCabinet((prev) => prev.map((m) => (m.id === id ? { ...m, taken: nextTaken } : m)));
+    await supabase.from('medicine_cabinet').update({ taken: nextTaken }).eq('id', id).eq('user_id', user.id);
+  };
+
+  const handleToggleStar = async (id) => {
+    const target = cabinet.find((m) => m.id === id);
+    if (!target || !user) return;
+    const nextStarred = !target.starred;
+
+    setCabinet((prev) => prev.map((m) => (m.id === id ? { ...m, starred: nextStarred } : m)));
+    await supabase.from('medicine_cabinet').update({ starred: nextStarred }).eq('id', id).eq('user_id', user.id);
+  };
+
+  const handleUpdateSchedule = async (id, nextSchedule) => {
+    if (!user) return;
+    setCabinet((prev) => prev.map((m) => (m.id === id ? { ...m, schedule: nextSchedule } : m)));
+    await supabase.from('medicine_cabinet').update({ schedule: nextSchedule }).eq('id', id).eq('user_id', user.id);
+  };
+
+  const handleRemoveMedication = async (id) => {
+    if (!user) return;
+    setCabinet((prev) => prev.filter((m) => m.id !== id));
+    await supabase.from('medicine_cabinet').delete().eq('id', id).eq('user_id', user.id);
   };
 
   const handleTriggerInteraction = (drugB) => {
@@ -165,11 +302,15 @@ export default function App() {
     });
   };
 
+  const displayName =
+    user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Guest';
+
   const pageLabels = {
     home: 'Home Overview',
     recent: 'Recent Scans',
     scanner: 'Scanner & AI Chat',
     cabinet: 'Medicine Cabinet',
+    auth: 'Account Access',
   };
 
   return (
@@ -192,19 +333,11 @@ export default function App() {
           boxShadow: '4px 0 20px rgba(31, 45, 36, 0.08)',
         }}
       >
-        {/* Brand Logo (Clicks back to Home) */}
         <button
           type="button"
           onClick={() => navigateTo('home')}
           title="SageRx Home"
-          style={{
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            textAlign: 'center',
-            marginBottom: '2.5rem',
-            padding: 0,
-          }}
+          style={{ background: 'none', border: 'none', cursor: 'pointer', textAlign: 'center', marginBottom: '2.5rem', padding: 0 }}
         >
           <div
             style={{
@@ -228,13 +361,9 @@ export default function App() {
           </span>
         </button>
 
-        {/* Dashboard Page Icons */}
+        {/* Main 4 Page Icons */}
         <nav style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem', flex: 1 }}>
-          <SidebarIconButton
-            label="Home"
-            active={activePage === 'home'}
-            onClick={() => navigateTo('home')}
-          >
+          <SidebarIconButton label="Home" active={activePage === 'home'} onClick={() => navigateTo('home')}>
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3 10.5L12 3l9 7.5" />
               <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
@@ -255,11 +384,7 @@ export default function App() {
             </svg>
           </SidebarIconButton>
 
-          <SidebarIconButton
-            label="Scanner & Chat"
-            active={activePage === 'scanner'}
-            onClick={() => navigateTo('scanner')}
-          >
+          <SidebarIconButton label="Scanner & Chat" active={activePage === 'scanner'} onClick={() => navigateTo('scanner')}>
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3 7V5a2 2 0 0 1 2-2h2" />
               <path d="M17 3h2a2 2 0 0 1 2 2v2" />
@@ -284,25 +409,31 @@ export default function App() {
           </SidebarIconButton>
         </nav>
 
-        {/* Bottom Status Dot */}
-        <div
-          title="openFDA + Gemini RAG Ready"
-          style={{
-            width: '10px',
-            height: '10px',
-            borderRadius: '50%',
-            backgroundColor: '#7FB089',
-            boxShadow: '0 0 8px #7FB089',
-          }}
-        />
+        {/* Bottom Auth / Sign Out Icon */}
+        {user ? (
+          <SidebarIconButton label="Sign Out" active={false} onClick={handleSignOut}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
+          </SidebarIconButton>
+        ) : (
+          <SidebarIconButton label="Sign In" active={activePage === 'auth'} onClick={() => navigateTo('auth')}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+          </SidebarIconButton>
+        )}
       </aside>
 
       {/* RIGHT WORKSPACE AREA */}
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-        {/* CLEAN TOP UTILITY BAR */}
+        {/* TOP UTILITY BAR */}
         <header
           style={{
-            padding: '1.15rem 2.25rem',
+            padding: '1.1rem 2.25rem',
             display: 'flex',
             flexWrap: 'wrap',
             alignItems: 'center',
@@ -316,7 +447,6 @@ export default function App() {
             zIndex: 30,
           }}
         >
-          {/* Global Medication Search (Opens Scanner & Chat) */}
           <form
             onSubmit={handleTopSearchSubmit}
             style={{
@@ -340,53 +470,88 @@ export default function App() {
               value={topSearch}
               onChange={(e) => setTopSearch(e.target.value)}
               placeholder="Search medication & open chat..."
-              style={{
-                border: 'none',
-                background: 'transparent',
-                outline: 'none',
-                color: '#1F2D24',
-                fontSize: '0.88rem',
-                width: '100%',
-              }}
+              style={{ border: 'none', background: 'transparent', outline: 'none', color: '#1F2D24', fontSize: '0.88rem', width: '100%' }}
             />
           </form>
 
-          {/* Current Page Indicator + Live Pipeline Pill */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-            <span style={{ fontSize: '0.85rem', fontWeight: '600', color: '#56655B' }}>
+          {/* Page Indicator + Account Controls */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
+            <span style={{ fontSize: '0.84rem', fontWeight: '600', color: '#56655B' }}>
               {pageLabels[activePage]}
             </span>
 
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.45rem',
-                fontSize: '0.78rem',
-                fontWeight: '600',
-                color: '#2D4337',
-                backgroundColor: '#FCFDF9',
-                border: '1px solid #DCE1D5',
-                padding: '0.38rem 0.9rem',
-                borderRadius: '9999px',
-              }}
-            >
-              <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#4A8B5E' }} />
-              openFDA RAG Ready
-            </div>
+            {!authLoading &&
+              (user ? (
+                <div
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.6rem',
+                    backgroundColor: '#FCFDF9',
+                    border: '1px solid #DCE1D5',
+                    padding: '0.32rem 0.55rem 0.32rem 0.4rem',
+                    borderRadius: '9999px',
+                  }}
+                >
+                  <div
+                    style={{
+                      width: '28px',
+                      height: '28px',
+                      borderRadius: '50%',
+                      backgroundColor: '#2D4337',
+                      color: '#FCFDF9',
+                      fontSize: '0.78rem',
+                      fontWeight: '700',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {displayName.charAt(0).toUpperCase()}
+                  </div>
+                  <span style={{ fontSize: '0.84rem', fontWeight: '600', color: '#1F2D24' }}>
+                    {displayName}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    style={{
+                      border: 'none',
+                      backgroundColor: '#EEF0E8',
+                      color: '#56655B',
+                      fontSize: '0.74rem',
+                      fontWeight: '600',
+                      padding: '0.28rem 0.65rem',
+                      borderRadius: '9999px',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Sign Out
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => navigateTo('auth')}
+                  style={{
+                    padding: '0.48rem 1.1rem',
+                    borderRadius: '9999px',
+                    border: 'none',
+                    background: 'linear-gradient(135deg, #2D4337 0%, #3A5445 100%)',
+                    color: '#FCFDF9',
+                    fontSize: '0.84rem',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Sign In
+                </button>
+              ))}
           </div>
         </header>
 
         {/* ACTIVE PAGE VIEWPORT */}
-        <main
-          style={{
-            flex: 1,
-            width: '100%',
-            maxWidth: '1320px',
-            margin: '0 auto',
-            padding: '2rem 2.25rem 3.5rem 2.25rem',
-          }}
-        >
+        <main style={{ flex: 1, width: '100%', maxWidth: '1320px', margin: '0 auto', padding: '2rem 2.25rem 3.5rem 2.25rem' }}>
           {activePage === 'home' && (
             <HomePage
               onNavigate={navigateTo}
@@ -420,27 +585,57 @@ export default function App() {
             />
           )}
 
-          {activePage === 'cabinet' && (
-            <CabinetPage
-              cabinet={cabinet}
-              onAddMedication={handleAddToCabinet}
-              onToggleTaken={(id) =>
-                setCabinet((prev) => prev.map((m) => (m.id === id ? { ...m, taken: !m.taken } : m)))
-              }
-              onToggleStar={(id) =>
-                setCabinet((prev) => prev.map((m) => (m.id === id ? { ...m, starred: !m.starred } : m)))
-              }
-              onUpdateSchedule={(id, nextSchedule) =>
-                setCabinet((prev) =>
-                  prev.map((m) => (m.id === id ? { ...m, schedule: nextSchedule } : m))
-                )
-              }
-              onRemoveMedication={(id) =>
-                setCabinet((prev) => prev.filter((m) => m.id !== id))
-              }
-              onOpenInChat={handleOpenDrugInChat}
-            />
-          )}
+          {activePage === 'cabinet' &&
+            (user ? (
+              <CabinetPage
+                cabinet={cabinet}
+                onAddMedication={handleAddToCabinet}
+                onToggleTaken={handleToggleTaken}
+                onToggleStar={handleToggleStar}
+                onUpdateSchedule={handleUpdateSchedule}
+                onRemoveMedication={handleRemoveMedication}
+                onOpenInChat={handleOpenDrugInChat}
+              />
+            ) : (
+              <div
+                style={{
+                  animation: 'pageFade 0.3s ease-out',
+                  maxWidth: '520px',
+                  margin: '2.5rem auto',
+                  backgroundColor: '#FCFDF9',
+                  border: '1px solid #DCE1D5',
+                  borderRadius: '26px',
+                  padding: '2.5rem',
+                  textAlign: 'center',
+                  boxShadow: '0 12px 30px -14px rgba(31, 45, 36, 0.08)',
+                }}
+              >
+                <div style={{ fontSize: '2.2rem', marginBottom: '0.75rem' }}>🔒</div>
+                <h2 style={{ margin: '0 0 0.5rem 0', fontSize: '1.4rem', fontWeight: '800', color: '#1F2D24' }}>
+                  Your Personal Medicine Cabinet
+                </h2>
+                <p style={{ margin: '0 0 1.5rem 0', fontSize: '0.94rem', color: '#56655B', lineHeight: '1.6' }}>
+                  Create a free SageRx account to securely store your prescriptions, check off daily
+                  doses, and sync your cabinet across devices.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => requireAuth('Sign in or create an account to open your Medicine Cabinet.', 'cabinet')}
+                  style={{
+                    padding: '0.88rem 1.75rem',
+                    borderRadius: '9999px',
+                    border: 'none',
+                    background: 'linear-gradient(135deg, #2D4337 0%, #3A5445 100%)',
+                    color: '#FCFDF9',
+                    fontWeight: '700',
+                    fontSize: '0.94rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Sign In / Create Account →
+                </button>
+              </div>
+            ))}
 
           {activePage === 'recent' && (
             <RecentScansPage
@@ -449,9 +644,16 @@ export default function App() {
               identifiedDrug={identifiedDrug}
               onOpenInChat={handleOpenDrugInChat}
               onSaveToCabinet={(drugName) => handleAddToCabinet(drugName, 'As directed')}
-              onDeleteScan={(id) => setRecentScans((prev) => prev.filter((s) => s.id !== id))}
-              onClearHistory={() => setRecentScans([])}
+              onDeleteScan={handleDeleteScan}
+              onClearHistory={handleClearHistory}
               onGoToScanner={() => navigateTo('scanner')}
+            />
+          )}
+
+          {activePage === 'auth' && (
+            <AuthPage
+              notice={authNotice}
+              onAuthSuccess={() => navigateTo(postAuthPage || 'cabinet')}
             />
           )}
         </main>
@@ -485,7 +687,6 @@ function SidebarIconButton({ label, badge, active, onClick, children }) {
     >
       {children}
 
-      {/* Small Counter Dot for Cabinet / Recent Scans */}
       {typeof badge === 'number' && badge > 0 && (
         <span
           style={{
@@ -509,7 +710,6 @@ function SidebarIconButton({ label, badge, active, onClick, children }) {
         </span>
       )}
 
-      {/* Hover Tooltip */}
       <span className="sagerx-rail-tooltip">{label}</span>
     </button>
   );

@@ -15,48 +15,55 @@ html, body, #root {
   box-sizing: border-box;
 }
 
-/* Main Dashboard Grids */
-.sagerx-top-grid {
+/* Page Grids */
+.sagerx-hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(360px, 1fr);
-  gap: 1.5rem;
-  align-items: stretch;
+  grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.95fr);
+  gap: 2.5rem;
+  align-items: center;
 }
 
-.sagerx-bottom-subgrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.25rem;
-}
-
-.sagerx-interaction-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr auto;
-  gap: 1rem;
-  align-items: end;
-}
-
-.sagerx-footer-grid {
+.sagerx-steps-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+}
+
+.sagerx-scanner-grid {
+  display: grid;
+  grid-template-columns: minmax(340px, 1fr) minmax(400px, 1.25fr);
+  gap: 1.75rem;
+  align-items: start;
+}
+
+.sagerx-cabinet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
   gap: 1.25rem;
 }
 
-@media (max-width: 1080px) {
-  .sagerx-top-grid {
+.sagerx-add-form {
+  display: grid;
+  grid-template-columns: 1.2fr 1.4fr auto;
+  gap: 0.85rem;
+  align-items: center;
+}
+
+@media (max-width: 1024px) {
+  .sagerx-hero-grid,
+  .sagerx-scanner-grid {
     grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 768px) {
-  .sagerx-bottom-subgrid,
-  .sagerx-interaction-grid,
-  .sagerx-footer-grid {
+  .sagerx-steps-grid,
+  .sagerx-add-form {
     grid-template-columns: 1fr;
   }
 }
 
-/* Laser Sweep Animation */
+/* Scanner Laser Sweep */
 .scanner-laser {
   position: absolute;
   left: 0;
@@ -69,13 +76,13 @@ html, body, #root {
 }
 
 @keyframes sweep {
-  0% { top: 4%; }
-  50% { top: 94%; }
-  100% { top: 4%; }
+  0% { top: 5%; }
+  50% { top: 93%; }
+  100% { top: 5%; }
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(6px); }
+@keyframes pageFade {
+  from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
@@ -84,7 +91,6 @@ html, body, #root {
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* Custom Subtle Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -96,6 +102,33 @@ html, body, #root {
   background: #CBD2C2;
   border-radius: 9999px;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: #9AA692;
+
+/* Sidebar Icon Rail Hover & Tooltips */
+.sagerx-rail-btn:hover:not(.active) {
+  background-color: rgba(252, 253, 249, 0.12) !important;
+  color: #FCFDF9 !important;
+}
+
+.sagerx-rail-tooltip {
+  position: absolute;
+  left: 60px;
+  top: 50%;
+  transform: translateY(-50%) translateX(-4px);
+  background-color: #1F2D24;
+  color: #FCFDF9;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.38rem 0.75rem;
+  border-radius: 8px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+  z-index: 60;
+}
+
+.sagerx-rail-btn:hover .sagerx-rail-tooltip {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
 }

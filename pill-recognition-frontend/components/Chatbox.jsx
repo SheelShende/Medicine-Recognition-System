@@ -93,10 +93,18 @@ function StreamingText({ text }) {
   );
 }
 
-export default function Chatbox({ drugName, externalPrompt }) {
+export default function Chatbox({
+  drugName,
+  externalPrompt,
+  threadsByDrug: externalThreads,
+  setThreadsByDrug: setExternalThreads,
+}) {
   const [question, setQuestion] = useState('');
-  const [threadsByDrug, setThreadsByDrug] = useState({});
+  const [localThreads, setLocalThreads] = useState({});
   const [loading, setLoading] = useState(false);
+
+  const threadsByDrug = externalThreads ?? localThreads;
+  const setThreadsByDrug = setExternalThreads ?? setLocalThreads;
   const messagesContainerRef = useRef(null);
 
   const activeKey = (drugName || 'default').toLowerCase();

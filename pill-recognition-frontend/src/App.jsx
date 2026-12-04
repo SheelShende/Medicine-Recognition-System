@@ -51,8 +51,15 @@ export default function App() {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null);
+      if (event === 'SIGNED_IN') {
+        const savedReturn = sessionStorage.getItem('sagerx_post_auth_page');
+        if (savedReturn) {
+          sessionStorage.removeItem('sagerx_post_auth_page');
+          setActivePage(savedReturn);
+        }
+      }
     });
 
     return () => subscription.unsubscribe();
@@ -653,6 +660,7 @@ export default function App() {
           {activePage === 'auth' && (
             <AuthPage
               notice={authNotice}
+              returnTo={postAuthPage}
               onAuthSuccess={() => navigateTo(postAuthPage || 'cabinet')}
             />
           )}

@@ -233,7 +233,7 @@ export default function ScannerPage({
                     cursor: 'pointer',
                   }}
                 >
-                  {isInCabinet ? '🔖 In Cabinet' : '+ Save to Cabinet'}
+                  {isInCabinet ? '🔖 View in Cabinet' : '+ Add to Cabinet'}
                 </button>
               )}
             </div>

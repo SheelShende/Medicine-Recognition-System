@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 export default function CabinetPage({
   cabinet,
+  prefillName = '',
+  onClearPrefill,
   onAddMedication,
   onToggleTaken,
   onToggleStar,
@@ -11,9 +13,26 @@ export default function CabinetPage({
 }) {
   const [name, setName] = useState('');
   const [schedule, setSchedule] = useState('');
+  const [prefilledDrug, setPrefilledDrug] = useState('');
+  const [saving, setSaving] = useState(false);
   const [filter, setFilter] = useState('all');
   const [editingId, setEditingId] = useState(null);
   const [editSchedule, setEditSchedule] = useState('');
+
+  const scheduleInputRef = useRef(null);
+
+  // Pre-fill medication name from Scanner / Recent Scans and focus dosage input
+  useEffect(() => {
+    if (prefillName) {
+      setName(prefillName);
+      setSchedule('');
+      setPrefilledDrug(prefillName);
+      onClearPrefill?.();
+      setTimeout(() => {
+        scheduleInputRef.current?.focus();
+      }, 60);
+    }
+  }, [prefillName, onClearPrefill]);
 
   const takenCount = cabinet.filter((m) => m.taken).length;
 
@@ -23,12 +42,19 @@ export default function CabinetPage({
     return true;
   });
 
-  const handleAdd = (e) => {
+  const handleAdd = async (e) => {
     e.preventDefault();
-    if (!name.trim()) return;
-    onAddMedication(name.trim(), schedule.trim() || 'As directed');
-    setName('');
-    setSchedule('');
+    if (!name.trim() || saving) return;
+
+    setSaving(true);
+    const saved = await onAddMedication(name.trim(), schedule.trim() || 'As directed');
+    setSaving(false);
+
+    if (saved !== false) {
+      setName('');
+      setSchedule('');
+      setPrefilledDrug('');
+    }
   };
 
   const startEdit = (med) => {
@@ -73,65 +99,112 @@ export default function CabinetPage({
       </div>
 
       {/* ADD MEDICATION FORM */}
-      <form
-        onSubmit={handleAdd}
-        className="sagerx-add-form"
+      <div
         style={{
           backgroundColor: '#FCFDF9',
-          border: '1px solid #DCE1D5',
+          border: prefilledDrug ? '2px solid #3A5445' : '1px solid #DCE1D5',
           borderRadius: '20px',
           padding: '1.25rem 1.5rem',
-          boxShadow: '0 8px 24px -14px rgba(31, 45, 36, 0.06)',
+          boxShadow: prefilledDrug
+            ? '0 10px 28px -12px rgba(45, 67, 55, 0.22)'
+            : '0 8px 24px -14px rgba(31, 45, 36, 0.06)',
+          transition: 'border-color 0.2s ease',
         }}
       >
-        <input
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Medication name (e.g., Vitamin D3)"
-          style={{
-            padding: '0.75rem 1rem',
-            borderRadius: '12px',
-            border: '1px solid #C8D0BE',
-            backgroundColor: '#F4F5F0',
-            color: '#1F2D24',
-            fontSize: '0.92rem',
-            outline: 'none',
-          }}
-        />
-        <input
-          type="text"
-          value={schedule}
-          onChange={(e) => setSchedule(e.target.value)}
-          placeholder="Dosage schedule (e.g., 1 tablet after breakfast)"
-          style={{
-            padding: '0.75rem 1rem',
-            borderRadius: '12px',
-            border: '1px solid #C8D0BE',
-            backgroundColor: '#F4F5F0',
-            color: '#1F2D24',
-            fontSize: '0.92rem',
-            outline: 'none',
-          }}
-        />
-        <button
-          type="submit"
-          disabled={!name.trim()}
-          style={{
-            padding: '0.78rem 1.45rem',
-            borderRadius: '12px',
-            border: 'none',
-            background: !name.trim() ? '#D8DDD1' : 'linear-gradient(135deg, #2D4337 0%, #3A5445 100%)',
-            color: !name.trim() ? '#7B877E' : '#FCFDF9',
-            fontWeight: '600',
-            fontSize: '0.9rem',
-            cursor: !name.trim() ? 'not-allowed' : 'pointer',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          + Add Medication
-        </button>
-      </form>
+        {prefilledDrug && (
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: '0.9rem',
+              padding: '0.55rem 0.9rem',
+              borderRadius: '12px',
+              backgroundColor: '#E6EFE8',
+              color: '#2D4337',
+              fontSize: '0.84rem',
+              fontWeight: '600',
+            }}
+          >
+            <span>
+              💊 <strong>{prefilledDrug}</strong> loaded from scanner — enter your dosage below and click Save.
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setName('');
+                setSchedule('');
+                setPrefilledDrug('');
+              }}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: '#56655B',
+                fontSize: '0.8rem',
+                fontWeight: '600',
+                cursor: 'pointer',
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+        )}
+
+        <form onSubmit={handleAdd} className="sagerx-add-form">
+          <input
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Medication name (e.g., Vitamin D3)"
+            style={{
+              padding: '0.75rem 1rem',
+              borderRadius: '12px',
+              border: '1px solid #C8D0BE',
+              backgroundColor: '#F4F5F0',
+              color: '#1F2D24',
+              fontSize: '0.92rem',
+              fontWeight: prefilledDrug ? '600' : '400',
+              outline: 'none',
+            }}
+          />
+          <input
+            ref={scheduleInputRef}
+            type="text"
+            value={schedule}
+            onChange={(e) => setSchedule(e.target.value)}
+            placeholder="Enter dosage (e.g., 1 tablet after meals, 400mg twice daily)"
+            style={{
+              padding: '0.75rem 1rem',
+              borderRadius: '12px',
+              border: prefilledDrug ? '1.5px solid #3A5445' : '1px solid #C8D0BE',
+              backgroundColor: prefilledDrug ? '#FFFFFF' : '#F4F5F0',
+              color: '#1F2D24',
+              fontSize: '0.92rem',
+              outline: 'none',
+            }}
+          />
+          <button
+            type="submit"
+            disabled={!name.trim() || saving}
+            style={{
+              padding: '0.78rem 1.45rem',
+              borderRadius: '12px',
+              border: 'none',
+              background:
+                !name.trim() || saving
+                  ? '#D8DDD1'
+                  : 'linear-gradient(135deg, #2D4337 0%, #3A5445 100%)',
+              color: !name.trim() || saving ? '#7B877E' : '#FCFDF9',
+              fontWeight: '600',
+              fontSize: '0.9rem',
+              cursor: !name.trim() || saving ? 'not-allowed' : 'pointer',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {saving ? 'Saving...' : prefilledDrug ? 'Save to Cabinet' : '+ Add Medication'}
+          </button>
+        </form>
+      </div>
 
       {/* FILTER PILLS */}
       <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap' }}>

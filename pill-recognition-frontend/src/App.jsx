@@ -52,7 +52,7 @@ export default function App() {
   // Synced User Data (Supabase PostgreSQL)
   const [recentScans, setRecentScans] = useState([]);
   const [cabinet, setCabinet] = useState([]);
-
+  const [prefillMedName, setPrefillMedName] = useState('');
   // 1. Listen to Supabase Auth Session
   useEffect(() => {
     supabase.auth
@@ -99,6 +99,7 @@ export default function App() {
       setThreadsByDrug({});
       setSelectedFile(null);
       setPreviewUrl(null);
+      setPrefillMedName('');
       setIdentifiedDrug('Ibuprofen');
       return;
     }
@@ -269,9 +270,12 @@ export default function App() {
   );
 
   const handleAddToCabinet = async (drugName, schedule = 'As directed') => {
-    if (!user || !drugName || drugName.toLowerCase() === 'unknown') return;
+    if (!user || !drugName || drugName.toLowerCase() === 'unknown') return false;
     const exists = cabinet.some((c) => c.name.toLowerCase() === drugName.toLowerCase());
-    if (exists) return;
+    if (exists) {
+      alert(`${drugName} is already in your Medicine Cabinet.`);
+      return false;
+    }
 
     const { data, error } = await supabase
       .from('medicine_cabinet')
@@ -285,9 +289,35 @@ export default function App() {
       .select()
       .single();
 
-    if (!error && data) {
-      setCabinet((prev) => [data, ...prev]);
+    if (error) {
+      console.error('Supabase insert error:', error);
+      alert(`Could not save medication: ${error.message}`);
+      return false;
     }
+
+    if (data) {
+      setCabinet((prev) => [data, ...prev]);
+      return true;
+    }
+    return false;
+  };
+
+  const handleSendToCabinet = (drugName = identifiedDrug) => {
+    if (!drugName || drugName.toLowerCase() === 'unknown') return;
+
+    if (!user) {
+      navigateTo('cabinet');
+      return;
+    }
+
+    const alreadySaved = cabinet.some(
+      (item) => item.name.toLowerCase() === drugName.toLowerCase()
+    );
+
+    if (!alreadySaved) {
+      setPrefillMedName(drugName);
+    }
+    navigateTo('cabinet');
   };
 
   const handleToggleActiveInCabinet = async () => {
@@ -693,7 +723,7 @@ export default function App() {
               onFileChange={handleFileChange}
               onScan={handleScan}
               onManualDrugSelect={handleManualDrugSelect}
-              onToggleCabinet={handleToggleActiveInCabinet}
+              onToggleCabinet={() => handleSendToCabinet(identifiedDrug)}
               onTriggerInteraction={handleTriggerInteraction}
               chatboxElement={
                 <Chatbox
@@ -709,6 +739,8 @@ export default function App() {
           {user && effectivePage === 'cabinet' && (
             <CabinetPage
               cabinet={cabinet}
+              prefillName={prefillMedName}
+              onClearPrefill={() => setPrefillMedName('')}
               onAddMedication={handleAddToCabinet}
               onToggleTaken={handleToggleTaken}
               onToggleStar={handleToggleStar}
@@ -724,7 +756,7 @@ export default function App() {
               cabinet={cabinet}
               identifiedDrug={identifiedDrug}
               onOpenInChat={handleOpenDrugInChat}
-              onSaveToCabinet={(drugName) => handleAddToCabinet(drugName, 'As directed')}
+              onSaveToCabinet={(drugName) => handleSendToCabinet(drugName)}
               onDeleteScan={handleDeleteScan}
               onClearHistory={handleClearHistory}
               onGoToScanner={() => navigateTo('scanner')}

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import imageCompression from 'browser-image-compression';
 import { supabase } from './supabaseClient';
@@ -8,6 +8,12 @@ import ScannerPage from './pages/ScannerPage';
 import CabinetPage from './pages/CabinetPage';
 import RecentScansPage from './pages/RecentScansPage';
 import AuthPage from './pages/AuthPage';
+
+const PROTECTED_NOTICES = {
+  scanner: 'Sign in to use the Pill Scanner and AI Medical Assistant.',
+  cabinet: 'Sign in to access and manage your personal Medicine Cabinet.',
+  recent: 'Sign in to view your synced Recent Scans history.',
+};
 
 function formatRelativeTime(isoString) {
   if (!isoString) return 'Just now';
@@ -27,6 +33,13 @@ export default function App() {
   // Auth State
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [authNotice, setAuthNotice] = useState('');
+
+  const activePageRef = useRef(activePage);
+
+  useEffect(() => {
+    activePageRef.current = activePage;
+  }, [activePage]);
 
   // Scanner & Chat State
   const [selectedFile, setSelectedFile] = useState(null);
@@ -42,22 +55,36 @@ export default function App() {
 
   // 1. Listen to Supabase Auth Session
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null);
-      setAuthLoading(false);
-    });
+    supabase.auth
+      .getSession()
+      .then(({ data: { session } }) => {
+        setUser(session?.user ?? null);
+        setAuthLoading(false);
+      })
+      .catch((err) => {
+        console.error('Supabase session error:', err);
+        setAuthLoading(false);
+      });
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null);
+
       if (event === 'SIGNED_IN') {
-        const savedReturn = sessionStorage.getItem('sagerx_post_auth_page');
-        sessionStorage.removeItem('sagerx_post_auth_page');
-        setActivePage(savedReturn || 'home');
+        const fromOAuth = sessionStorage.getItem('sagerx_post_auth_page');
+        if (fromOAuth || activePageRef.current === 'auth') {
+          sessionStorage.removeItem('sagerx_post_auth_page');
+          setAuthNotice('');
+          setActivePage('home');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
       }
+
       if (event === 'SIGNED_OUT') {
+        setAuthNotice('');
         setActivePage('home');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     });
 
@@ -111,12 +138,30 @@ export default function App() {
   }, [user]);
 
   const navigateTo = (page) => {
+    if (page === 'home' || page === 'auth') {
+      setAuthNotice('');
+      setActivePage(page);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    if (!user) {
+      setAuthNotice(PROTECTED_NOTICES[page] || 'Sign in to access this feature.');
+      setActivePage('auth');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    setAuthNotice('');
     setActivePage(page);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
+    setAuthNotice('');
+    setActivePage('home');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   // --- RECENT SCANS (Supabase CRUD) ---
@@ -151,7 +196,7 @@ export default function App() {
     await supabase.from('recent_scans').delete().eq('user_id', user.id);
   };
 
-  // --- SCANNER PIPELINE (Unchanged Backend) ---
+  // --- SCANNER PIPELINE ---
   const handleFileChange = (e) => {
     const file = e.target.files[0];
     if (file) {
@@ -161,7 +206,7 @@ export default function App() {
   };
 
   const handleScan = async () => {
-    if (!selectedFile) return;
+    if (!selectedFile || !user) return;
     setIsScanning(true);
 
     try {
@@ -193,6 +238,10 @@ export default function App() {
   };
 
   const handleOpenDrugInChat = (drugName) => {
+    if (!user) {
+      navigateTo('scanner');
+      return;
+    }
     setIdentifiedDrug(drugName);
     navigateTo('scanner');
   };
@@ -201,6 +250,14 @@ export default function App() {
     e.preventDefault();
     const cleaned = topSearch.trim();
     if (!cleaned) return;
+
+    if (!user) {
+      setAuthNotice(`Sign in to look up "${cleaned}" and open AI Medical Chat.`);
+      setActivePage('auth');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
     handleManualDrugSelect(cleaned);
     setTopSearch('');
     navigateTo('scanner');
@@ -284,7 +341,6 @@ export default function App() {
     });
   };
 
-  // --- GATE 1: SESSION LOADING SCREEN ---
   if (authLoading) {
     return (
       <div
@@ -321,53 +377,18 @@ export default function App() {
     );
   }
 
-  // --- GATE 2: FULL-SITE AUTH WALL (BEFORE SIGN-IN) ---
-  if (!user) {
-    return (
-      <div
-        style={{
-          minHeight: '100vh',
-          width: '100%',
-          backgroundColor: '#F4F5F0',
-          backgroundImage: 'radial-gradient(circle at 50% 0%, #E7EBE0 0%, #F4F5F0 65%)',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '2rem 1.25rem',
-        }}
-      >
-        <div style={{ width: '100%', maxWidth: '460px' }}>
-          <AuthPage
-            returnTo="home"
-            onAuthSuccess={() => navigateTo('home')}
-          />
-          <p
-            style={{
-              textAlign: 'center',
-              marginTop: '1.5rem',
-              fontSize: '0.8rem',
-              color: '#69776D',
-              lineHeight: '1.5',
-            }}
-          >
-            Sign in to access SageRx pill scanning, openFDA medical chat, and your personal Medicine Cabinet.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  // --- GATE 3: AUTHENTICATED DASHBOARD ---
   const displayName =
-    user.user_metadata?.full_name || user.email?.split('@')[0] || 'User';
+    user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'User';
 
   const pageLabels = {
     home: 'Home Overview',
     recent: 'Recent Scans',
     scanner: 'Scanner & AI Chat',
     cabinet: 'Medicine Cabinet',
+    auth: 'Sign In Required',
   };
+
+  const effectivePage = !user && activePage !== 'home' ? 'auth' : activePage;
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: '#F4F5F0' }}>
@@ -419,7 +440,11 @@ export default function App() {
 
         {/* Main 4 Page Icons */}
         <nav style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem', flex: 1 }}>
-          <SidebarIconButton label="Home" active={activePage === 'home'} onClick={() => navigateTo('home')}>
+          <SidebarIconButton
+            label="Home"
+            active={effectivePage === 'home'}
+            onClick={() => navigateTo('home')}
+          >
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3 10.5L12 3l9 7.5" />
               <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
@@ -428,9 +453,9 @@ export default function App() {
           </SidebarIconButton>
 
           <SidebarIconButton
-            label="Recent Scans"
-            badge={recentScans.length}
-            active={activePage === 'recent'}
+            label={user ? 'Recent Scans' : 'Recent Scans (Sign in)'}
+            badge={user ? recentScans.length : 0}
+            active={effectivePage === 'recent'}
             onClick={() => navigateTo('recent')}
           >
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -440,7 +465,11 @@ export default function App() {
             </svg>
           </SidebarIconButton>
 
-          <SidebarIconButton label="Scanner & Chat" active={activePage === 'scanner'} onClick={() => navigateTo('scanner')}>
+          <SidebarIconButton
+            label={user ? 'Scanner & Chat' : 'Scanner & Chat (Sign in)'}
+            active={effectivePage === 'scanner'}
+            onClick={() => navigateTo('scanner')}
+          >
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3 7V5a2 2 0 0 1 2-2h2" />
               <path d="M17 3h2a2 2 0 0 1 2 2v2" />
@@ -451,9 +480,9 @@ export default function App() {
           </SidebarIconButton>
 
           <SidebarIconButton
-            label="Medicine Cabinet"
-            badge={cabinet.length}
-            active={activePage === 'cabinet'}
+            label={user ? 'Medicine Cabinet' : 'Medicine Cabinet (Sign in)'}
+            badge={user ? cabinet.length : 0}
+            active={effectivePage === 'cabinet'}
             onClick={() => navigateTo('cabinet')}
           >
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -465,14 +494,23 @@ export default function App() {
           </SidebarIconButton>
         </nav>
 
-        {/* Bottom Sign Out Icon */}
-        <SidebarIconButton label="Sign Out" active={false} onClick={handleSignOut}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-            <polyline points="16 17 21 12 16 7" />
-            <line x1="21" y1="12" x2="9" y2="12" />
-          </svg>
-        </SidebarIconButton>
+        {/* Bottom Auth / Sign Out Icon */}
+        {user ? (
+          <SidebarIconButton label="Sign Out" active={false} onClick={handleSignOut}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
+          </SidebarIconButton>
+        ) : (
+          <SidebarIconButton label="Sign In" active={effectivePage === 'auth'} onClick={() => navigateTo('auth')}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+          </SidebarIconButton>
+        )}
       </aside>
 
       {/* RIGHT WORKSPACE AREA */}
@@ -494,111 +532,158 @@ export default function App() {
             zIndex: 30,
           }}
         >
-          <form
-            onSubmit={handleTopSearchSubmit}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              backgroundColor: '#EFECE3',
-              border: '1px solid #DFD9C8',
-              borderRadius: '9999px',
-              padding: '0.45rem 1.1rem',
-              width: '100%',
-              maxWidth: '360px',
-              gap: '0.6rem',
-            }}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#69776D" strokeWidth="2.2">
-              <circle cx="11" cy="11" r="8" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
-            <input
-              type="text"
-              value={topSearch}
-              onChange={(e) => setTopSearch(e.target.value)}
-              placeholder="Search medication & open chat..."
-              style={{ border: 'none', background: 'transparent', outline: 'none', color: '#1F2D24', fontSize: '0.88rem', width: '100%' }}
-            />
-          </form>
-
-          {/* Page Indicator + Signed-In User Pill */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
-            <span style={{ fontSize: '0.84rem', fontWeight: '600', color: '#56655B' }}>
-              {pageLabels[activePage]}
-            </span>
-
-            <div
+          {user && effectivePage !== 'home' && effectivePage !== 'auth' && (
+            <form
+              onSubmit={handleTopSearchSubmit}
               style={{
-                display: 'inline-flex',
+                display: 'flex',
                 alignItems: 'center',
-                gap: '0.6rem',
-                backgroundColor: '#FCFDF9',
-                border: '1px solid #DCE1D5',
-                padding: '0.32rem 0.55rem 0.32rem 0.4rem',
+                backgroundColor: '#EFECE3',
+                border: '1px solid #DFD9C8',
                 borderRadius: '9999px',
+                padding: '0.45rem 1.1rem',
+                width: '100%',
+                maxWidth: '360px',
+                gap: '0.6rem',
               }}
             >
-              {user.user_metadata?.avatar_url ? (
-                <img
-                  src={user.user_metadata.avatar_url}
-                  alt={displayName}
-                  referrerPolicy="no-referrer"
-                  style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover' }}
-                />
-              ) : (
-                <div
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#69776D" strokeWidth="2.2">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input
+                type="text"
+                value={topSearch}
+                onChange={(e) => setTopSearch(e.target.value)}
+                placeholder="Search medication & open chat..."
+                style={{ border: 'none', background: 'transparent', outline: 'none', color: '#1F2D24', fontSize: '0.88rem', width: '100%' }}
+              />
+            </form>
+          )}
+
+          {/* Page Indicator + Account Controls */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem', marginLeft: 'auto' }}>
+            <span style={{ fontSize: '0.84rem', fontWeight: '600', color: '#56655B' }}>
+              {pageLabels[effectivePage]}
+            </span>
+
+            {user ? (
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.6rem',
+                  backgroundColor: '#FCFDF9',
+                  border: '1px solid #DCE1D5',
+                  padding: '0.32rem 0.55rem 0.32rem 0.4rem',
+                  borderRadius: '9999px',
+                }}
+              >
+                {user.user_metadata?.avatar_url ? (
+                  <img
+                    src={user.user_metadata.avatar_url}
+                    alt={displayName}
+                    referrerPolicy="no-referrer"
+                    style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover' }}
+                  />
+                ) : (
+                  <div
+                    style={{
+                      width: '28px',
+                      height: '28px',
+                      borderRadius: '50%',
+                      backgroundColor: '#2D4337',
+                      color: '#FCFDF9',
+                      fontSize: '0.78rem',
+                      fontWeight: '700',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {displayName.charAt(0).toUpperCase()}
+                  </div>
+                )}
+                <span style={{ fontSize: '0.84rem', fontWeight: '600', color: '#1F2D24' }}>
+                  {displayName}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
                   style={{
-                    width: '28px',
-                    height: '28px',
-                    borderRadius: '50%',
-                    backgroundColor: '#2D4337',
-                    color: '#FCFDF9',
-                    fontSize: '0.78rem',
-                    fontWeight: '700',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
+                    border: 'none',
+                    backgroundColor: '#EEF0E8',
+                    color: '#56655B',
+                    fontSize: '0.74rem',
+                    fontWeight: '600',
+                    padding: '0.28rem 0.65rem',
+                    borderRadius: '9999px',
+                    cursor: 'pointer',
                   }}
                 >
-                  {displayName.charAt(0).toUpperCase()}
-                </div>
-              )}
-              <span style={{ fontSize: '0.84rem', fontWeight: '600', color: '#1F2D24' }}>
-                {displayName}
-              </span>
+                  Sign Out
+                </button>
+              </div>
+            ) : (
               <button
                 type="button"
-                onClick={handleSignOut}
+                onClick={() => navigateTo('auth')}
                 style={{
-                  border: 'none',
-                  backgroundColor: '#EEF0E8',
-                  color: '#56655B',
-                  fontSize: '0.74rem',
-                  fontWeight: '600',
-                  padding: '0.28rem 0.65rem',
+                  padding: '0.48rem 1.15rem',
                   borderRadius: '9999px',
+                  border: 'none',
+                  background: 'linear-gradient(135deg, #2D4337 0%, #3A5445 100%)',
+                  color: '#FCFDF9',
+                  fontSize: '0.84rem',
+                  fontWeight: '600',
                   cursor: 'pointer',
                 }}
               >
-                Sign Out
+                Sign In
               </button>
-            </div>
+            )}
           </div>
         </header>
 
         {/* ACTIVE PAGE VIEWPORT */}
         <main style={{ flex: 1, width: '100%', maxWidth: '1320px', margin: '0 auto', padding: '2rem 2.25rem 3.5rem 2.25rem' }}>
-          {activePage === 'home' && (
+          {effectivePage === 'home' && (
             <HomePage
               onNavigate={navigateTo}
-              identifiedDrug={identifiedDrug}
-              cabinet={cabinet}
-              recentScans={recentScans}
+              identifiedDrug={user ? identifiedDrug : ''}
+              cabinet={user ? cabinet : []}
+              recentScans={user ? recentScans : []}
               onOpenDrugInChat={handleOpenDrugInChat}
             />
           )}
 
-          {activePage === 'scanner' && (
+          {effectivePage === 'auth' && (
+            <div>
+              <AuthPage
+                notice={authNotice}
+                returnTo="home"
+                onAuthSuccess={() => navigateTo('home')}
+              />
+              <div style={{ textAlign: 'center', marginTop: '1.15rem' }}>
+                <button
+                  type="button"
+                  onClick={() => navigateTo('home')}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: '#56655B',
+                    fontSize: '0.86rem',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                  }}
+                >
+                  ← Back to Home
+                </button>
+              </div>
+            </div>
+          )}
+
+          {user && effectivePage === 'scanner' && (
             <ScannerPage
               selectedFile={selectedFile}
               previewUrl={previewUrl}
@@ -621,7 +706,7 @@ export default function App() {
             />
           )}
 
-          {activePage === 'cabinet' && (
+          {user && effectivePage === 'cabinet' && (
             <CabinetPage
               cabinet={cabinet}
               onAddMedication={handleAddToCabinet}
@@ -633,7 +718,7 @@ export default function App() {
             />
           )}
 
-          {activePage === 'recent' && (
+          {user && effectivePage === 'recent' && (
             <RecentScansPage
               recentScans={recentScans}
               cabinet={cabinet}

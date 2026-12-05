@@ -27,8 +27,6 @@ export default function App() {
   // Auth State
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
-  const [authNotice, setAuthNotice] = useState('');
-  const [postAuthPage, setPostAuthPage] = useState('cabinet');
 
   // Scanner & Chat State
   const [selectedFile, setSelectedFile] = useState(null);
@@ -38,7 +36,7 @@ export default function App() {
   const [queuedPrompt, setQueuedPrompt] = useState(null);
   const [threadsByDrug, setThreadsByDrug] = useState({});
 
-  // User Data (Supabase when logged in, local session when guest)
+  // Synced User Data (Supabase PostgreSQL)
   const [recentScans, setRecentScans] = useState([]);
   const [cabinet, setCabinet] = useState([]);
 
@@ -55,21 +53,26 @@ export default function App() {
       setUser(session?.user ?? null);
       if (event === 'SIGNED_IN') {
         const savedReturn = sessionStorage.getItem('sagerx_post_auth_page');
-        if (savedReturn) {
-          sessionStorage.removeItem('sagerx_post_auth_page');
-          setActivePage(savedReturn);
-        }
+        sessionStorage.removeItem('sagerx_post_auth_page');
+        setActivePage(savedReturn || 'home');
+      }
+      if (event === 'SIGNED_OUT') {
+        setActivePage('home');
       }
     });
 
     return () => subscription.unsubscribe();
   }, []);
 
-  // 2. Load User's Cabinet & Recent Scans from Supabase on Login
+  // 2. Load User's Cabinet & Recent Scans on Login
   useEffect(() => {
     if (!user) {
       setCabinet([]);
       setRecentScans([]);
+      setThreadsByDrug({});
+      setSelectedFile(null);
+      setPreviewUrl(null);
+      setIdentifiedDrug('Ibuprofen');
       return;
     }
 
@@ -108,36 +111,18 @@ export default function App() {
   }, [user]);
 
   const navigateTo = (page) => {
-    setAuthNotice('');
     setActivePage(page);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const requireAuth = (noticeMessage, returnTo = 'cabinet') => {
-    setAuthNotice(noticeMessage);
-    setPostAuthPage(returnTo);
-    setActivePage('auth');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
-    navigateTo('home');
   };
 
-  // --- RECENT SCANS (Synced to Supabase if logged in) ---
+  // --- RECENT SCANS (Supabase CRUD) ---
   const addToRecentScans = async (drugName, label = 'Scanned Rx') => {
-    if (!drugName || drugName.toLowerCase() === 'unknown') return;
+    if (!user || !drugName || drugName.toLowerCase() === 'unknown') return;
 
-    if (!user) {
-      setRecentScans((prev) => {
-        const filtered = prev.filter((item) => item.name.toLowerCase() !== drugName.toLowerCase());
-        return [{ id: Date.now().toString(), name: drugName, dose: label, time: 'Just now' }, ...filtered].slice(0, 15);
-      });
-      return;
-    }
-
-    // Deduplicate existing entry for this drug, then insert fresh timestamp
     await supabase.from('recent_scans').delete().eq('user_id', user.id).ilike('name', drugName);
 
     const { data, error } = await supabase
@@ -155,17 +140,15 @@ export default function App() {
   };
 
   const handleDeleteScan = async (id) => {
+    if (!user) return;
     setRecentScans((prev) => prev.filter((s) => s.id !== id));
-    if (user) {
-      await supabase.from('recent_scans').delete().eq('id', id).eq('user_id', user.id);
-    }
+    await supabase.from('recent_scans').delete().eq('id', id).eq('user_id', user.id);
   };
 
   const handleClearHistory = async () => {
+    if (!user) return;
     setRecentScans([]);
-    if (user) {
-      await supabase.from('recent_scans').delete().eq('user_id', user.id);
-    }
+    await supabase.from('recent_scans').delete().eq('user_id', user.id);
   };
 
   // --- SCANNER PIPELINE (Unchanged Backend) ---
@@ -229,11 +212,7 @@ export default function App() {
   );
 
   const handleAddToCabinet = async (drugName, schedule = 'As directed') => {
-    if (!user) {
-      requireAuth('Sign in or create an account to save medications to your personal cabinet.', activePage);
-      return;
-    }
-    if (!drugName || drugName.toLowerCase() === 'unknown') return;
+    if (!user || !drugName || drugName.toLowerCase() === 'unknown') return;
     const exists = cabinet.some((c) => c.name.toLowerCase() === drugName.toLowerCase());
     if (exists) return;
 
@@ -255,11 +234,7 @@ export default function App() {
   };
 
   const handleToggleActiveInCabinet = async () => {
-    if (!user) {
-      requireAuth('Sign in to save scanned medications to your personal Medicine Cabinet.', 'scanner');
-      return;
-    }
-    if (!identifiedDrug || identifiedDrug.toLowerCase() === 'unknown') return;
+    if (!user || !identifiedDrug || identifiedDrug.toLowerCase() === 'unknown') return;
 
     const existing = cabinet.find(
       (item) => item.name.toLowerCase() === identifiedDrug.toLowerCase()
@@ -309,15 +284,89 @@ export default function App() {
     });
   };
 
+  // --- GATE 1: SESSION LOADING SCREEN ---
+  if (authLoading) {
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          backgroundColor: '#F4F5F0',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '1rem',
+        }}
+      >
+        <div
+          style={{
+            width: '52px',
+            height: '52px',
+            borderRadius: '15px',
+            background: 'linear-gradient(135deg, #2D4337 0%, #526E5D 100%)',
+            color: '#FCFDF9',
+            fontWeight: '800',
+            fontSize: '1.4rem',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          S
+        </div>
+        <span style={{ fontSize: '0.92rem', fontWeight: '600', color: '#56655B' }}>
+          Loading SageRx...
+        </span>
+      </div>
+    );
+  }
+
+  // --- GATE 2: FULL-SITE AUTH WALL (BEFORE SIGN-IN) ---
+  if (!user) {
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          width: '100%',
+          backgroundColor: '#F4F5F0',
+          backgroundImage: 'radial-gradient(circle at 50% 0%, #E7EBE0 0%, #F4F5F0 65%)',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '2rem 1.25rem',
+        }}
+      >
+        <div style={{ width: '100%', maxWidth: '460px' }}>
+          <AuthPage
+            returnTo="home"
+            onAuthSuccess={() => navigateTo('home')}
+          />
+          <p
+            style={{
+              textAlign: 'center',
+              marginTop: '1.5rem',
+              fontSize: '0.8rem',
+              color: '#69776D',
+              lineHeight: '1.5',
+            }}
+          >
+            Sign in to access SageRx pill scanning, openFDA medical chat, and your personal Medicine Cabinet.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // --- GATE 3: AUTHENTICATED DASHBOARD ---
   const displayName =
-    user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Guest';
+    user.user_metadata?.full_name || user.email?.split('@')[0] || 'User';
 
   const pageLabels = {
     home: 'Home Overview',
     recent: 'Recent Scans',
     scanner: 'Scanner & AI Chat',
     cabinet: 'Medicine Cabinet',
-    auth: 'Account Access',
   };
 
   return (
@@ -416,23 +465,14 @@ export default function App() {
           </SidebarIconButton>
         </nav>
 
-        {/* Bottom Auth / Sign Out Icon */}
-        {user ? (
-          <SidebarIconButton label="Sign Out" active={false} onClick={handleSignOut}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-              <polyline points="16 17 21 12 16 7" />
-              <line x1="21" y1="12" x2="9" y2="12" />
-            </svg>
-          </SidebarIconButton>
-        ) : (
-          <SidebarIconButton label="Sign In" active={activePage === 'auth'} onClick={() => navigateTo('auth')}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-              <circle cx="12" cy="7" r="4" />
-            </svg>
-          </SidebarIconButton>
-        )}
+        {/* Bottom Sign Out Icon */}
+        <SidebarIconButton label="Sign Out" active={false} onClick={handleSignOut}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>
+        </SidebarIconButton>
       </aside>
 
       {/* RIGHT WORKSPACE AREA */}
@@ -481,79 +521,68 @@ export default function App() {
             />
           </form>
 
-          {/* Page Indicator + Account Controls */}
+          {/* Page Indicator + Signed-In User Pill */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
             <span style={{ fontSize: '0.84rem', fontWeight: '600', color: '#56655B' }}>
               {pageLabels[activePage]}
             </span>
 
-            {!authLoading &&
-              (user ? (
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.6rem',
+                backgroundColor: '#FCFDF9',
+                border: '1px solid #DCE1D5',
+                padding: '0.32rem 0.55rem 0.32rem 0.4rem',
+                borderRadius: '9999px',
+              }}
+            >
+              {user.user_metadata?.avatar_url ? (
+                <img
+                  src={user.user_metadata.avatar_url}
+                  alt={displayName}
+                  referrerPolicy="no-referrer"
+                  style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover' }}
+                />
+              ) : (
                 <div
                   style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.6rem',
-                    backgroundColor: '#FCFDF9',
-                    border: '1px solid #DCE1D5',
-                    padding: '0.32rem 0.55rem 0.32rem 0.4rem',
-                    borderRadius: '9999px',
-                  }}
-                >
-                  <div
-                    style={{
-                      width: '28px',
-                      height: '28px',
-                      borderRadius: '50%',
-                      backgroundColor: '#2D4337',
-                      color: '#FCFDF9',
-                      fontSize: '0.78rem',
-                      fontWeight: '700',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    {displayName.charAt(0).toUpperCase()}
-                  </div>
-                  <span style={{ fontSize: '0.84rem', fontWeight: '600', color: '#1F2D24' }}>
-                    {displayName}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleSignOut}
-                    style={{
-                      border: 'none',
-                      backgroundColor: '#EEF0E8',
-                      color: '#56655B',
-                      fontSize: '0.74rem',
-                      fontWeight: '600',
-                      padding: '0.28rem 0.65rem',
-                      borderRadius: '9999px',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Sign Out
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => navigateTo('auth')}
-                  style={{
-                    padding: '0.48rem 1.1rem',
-                    borderRadius: '9999px',
-                    border: 'none',
-                    background: 'linear-gradient(135deg, #2D4337 0%, #3A5445 100%)',
+                    width: '28px',
+                    height: '28px',
+                    borderRadius: '50%',
+                    backgroundColor: '#2D4337',
                     color: '#FCFDF9',
-                    fontSize: '0.84rem',
-                    fontWeight: '600',
-                    cursor: 'pointer',
+                    fontSize: '0.78rem',
+                    fontWeight: '700',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
                   }}
                 >
-                  Sign In
-                </button>
-              ))}
+                  {displayName.charAt(0).toUpperCase()}
+                </div>
+              )}
+              <span style={{ fontSize: '0.84rem', fontWeight: '600', color: '#1F2D24' }}>
+                {displayName}
+              </span>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                style={{
+                  border: 'none',
+                  backgroundColor: '#EEF0E8',
+                  color: '#56655B',
+                  fontSize: '0.74rem',
+                  fontWeight: '600',
+                  padding: '0.28rem 0.65rem',
+                  borderRadius: '9999px',
+                  cursor: 'pointer',
+                }}
+              >
+                Sign Out
+              </button>
+            </div>
           </div>
         </header>
 
@@ -592,57 +621,17 @@ export default function App() {
             />
           )}
 
-          {activePage === 'cabinet' &&
-            (user ? (
-              <CabinetPage
-                cabinet={cabinet}
-                onAddMedication={handleAddToCabinet}
-                onToggleTaken={handleToggleTaken}
-                onToggleStar={handleToggleStar}
-                onUpdateSchedule={handleUpdateSchedule}
-                onRemoveMedication={handleRemoveMedication}
-                onOpenInChat={handleOpenDrugInChat}
-              />
-            ) : (
-              <div
-                style={{
-                  animation: 'pageFade 0.3s ease-out',
-                  maxWidth: '520px',
-                  margin: '2.5rem auto',
-                  backgroundColor: '#FCFDF9',
-                  border: '1px solid #DCE1D5',
-                  borderRadius: '26px',
-                  padding: '2.5rem',
-                  textAlign: 'center',
-                  boxShadow: '0 12px 30px -14px rgba(31, 45, 36, 0.08)',
-                }}
-              >
-                <div style={{ fontSize: '2.2rem', marginBottom: '0.75rem' }}>🔒</div>
-                <h2 style={{ margin: '0 0 0.5rem 0', fontSize: '1.4rem', fontWeight: '800', color: '#1F2D24' }}>
-                  Your Personal Medicine Cabinet
-                </h2>
-                <p style={{ margin: '0 0 1.5rem 0', fontSize: '0.94rem', color: '#56655B', lineHeight: '1.6' }}>
-                  Create a free SageRx account to securely store your prescriptions, check off daily
-                  doses, and sync your cabinet across devices.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => requireAuth('Sign in or create an account to open your Medicine Cabinet.', 'cabinet')}
-                  style={{
-                    padding: '0.88rem 1.75rem',
-                    borderRadius: '9999px',
-                    border: 'none',
-                    background: 'linear-gradient(135deg, #2D4337 0%, #3A5445 100%)',
-                    color: '#FCFDF9',
-                    fontWeight: '700',
-                    fontSize: '0.94rem',
-                    cursor: 'pointer',
-                  }}
-                >
-                  Sign In / Create Account →
-                </button>
-              </div>
-            ))}
+          {activePage === 'cabinet' && (
+            <CabinetPage
+              cabinet={cabinet}
+              onAddMedication={handleAddToCabinet}
+              onToggleTaken={handleToggleTaken}
+              onToggleStar={handleToggleStar}
+              onUpdateSchedule={handleUpdateSchedule}
+              onRemoveMedication={handleRemoveMedication}
+              onOpenInChat={handleOpenDrugInChat}
+            />
+          )}
 
           {activePage === 'recent' && (
             <RecentScansPage
@@ -654,14 +643,6 @@ export default function App() {
               onDeleteScan={handleDeleteScan}
               onClearHistory={handleClearHistory}
               onGoToScanner={() => navigateTo('scanner')}
-            />
-          )}
-
-          {activePage === 'auth' && (
-            <AuthPage
-              notice={authNotice}
-              returnTo={postAuthPage}
-              onAuthSuccess={() => navigateTo(postAuthPage || 'cabinet')}
             />
           )}
         </main>

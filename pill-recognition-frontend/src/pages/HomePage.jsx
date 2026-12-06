@@ -236,7 +236,7 @@ export default function HomePage({
       <section>
         <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
           <h2 style={{ fontSize: '1.6rem', fontWeight: '800', color: '#1F2D24', margin: '0 0 0.45rem 0' }}>
-            How SageRx Works
+            How MedLens Works
           </h2>
           <p style={{ margin: 0, color: '#56655B', fontSize: '0.98rem' }}>
             Built for speed, clarity, and source-verified medical answers.

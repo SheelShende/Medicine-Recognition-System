@@ -464,7 +464,7 @@ export default function App() {
             S
           </div>
           <span style={{ fontSize: '0.72rem', fontWeight: '700', letterSpacing: '0.4px', color: '#DCE1D5' }}>
-            SageRx
+            MedLens
           </span>
         </button>
 

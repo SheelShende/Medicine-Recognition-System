@@ -53,6 +53,7 @@ export default function App() {
   const [recentScans, setRecentScans] = useState([]);
   const [cabinet, setCabinet] = useState([]);
   const [prefillMedName, setPrefillMedName] = useState('');
+
   // 1. Listen to Supabase Auth Session
   useEffect(() => {
     supabase.auth
@@ -72,9 +73,12 @@ export default function App() {
       setUser(session?.user ?? null);
 
       if (event === 'SIGNED_IN') {
-        const fromOAuth = sessionStorage.getItem('sagerx_post_auth_page');
+        const fromOAuth =
+          sessionStorage.getItem('sagerx_post_auth_page') ||
+          sessionStorage.getItem('medlens_post_auth_page');
         if (fromOAuth || activePageRef.current === 'auth') {
           sessionStorage.removeItem('sagerx_post_auth_page');
+          sessionStorage.removeItem('medlens_post_auth_page');
           setAuthNotice('');
           setActivePage('home');
           window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -96,10 +100,10 @@ export default function App() {
     if (!user) {
       setCabinet([]);
       setRecentScans([]);
+      setPrefillMedName('');
       setThreadsByDrug({});
       setSelectedFile(null);
       setPreviewUrl(null);
-      setPrefillMedName('');
       setIdentifiedDrug('Ibuprofen');
       return;
     }
@@ -320,20 +324,6 @@ export default function App() {
     navigateTo('cabinet');
   };
 
-  const handleToggleActiveInCabinet = async () => {
-    if (!user || !identifiedDrug || identifiedDrug.toLowerCase() === 'unknown') return;
-
-    const existing = cabinet.find(
-      (item) => item.name.toLowerCase() === identifiedDrug.toLowerCase()
-    );
-
-    if (existing) {
-      await handleRemoveMedication(existing.id);
-    } else {
-      await handleAddToCabinet(identifiedDrug, 'As directed');
-    }
-  };
-
   const handleToggleTaken = async (id) => {
     const target = cabinet.find((m) => m.id === id);
     if (!target || !user) return;
@@ -376,7 +366,7 @@ export default function App() {
       <div
         style={{
           minHeight: '100vh',
-          backgroundColor: '#F4F5F0',
+          backgroundColor: '#F7FAF7',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -389,8 +379,8 @@ export default function App() {
             width: '52px',
             height: '52px',
             borderRadius: '15px',
-            background: 'linear-gradient(135deg, #2D4337 0%, #526E5D 100%)',
-            color: '#FCFDF9',
+            background: 'linear-gradient(135deg, #528867 0%, #71A885 100%)',
+            color: '#FFFFFF',
             fontWeight: '800',
             fontSize: '1.4rem',
             display: 'flex',
@@ -398,10 +388,10 @@ export default function App() {
             justifyContent: 'center',
           }}
         >
-          S
+          M
         </div>
-        <span style={{ fontSize: '0.92rem', fontWeight: '600', color: '#56655B' }}>
-          Loading SageRx...
+        <span style={{ fontSize: '0.92rem', fontWeight: '600', color: '#566B5E' }}>
+          Loading MedLens...
         </span>
       </div>
     );
@@ -410,203 +400,152 @@ export default function App() {
   const displayName =
     user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'User';
 
-  const pageLabels = {
-    home: 'Home Overview',
-    recent: 'Recent Scans',
-    scanner: 'Scanner & AI Chat',
-    cabinet: 'Medicine Cabinet',
-    auth: 'Sign In Required',
-  };
-
   const effectivePage = !user && activePage !== 'home' ? 'auth' : activePage;
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: '#F4F5F0' }}>
-      {/* LEFT FOREST SAGE DASHBOARD ICON RAIL */}
-      <aside
+    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', backgroundColor: '#F7FAF7' }}>
+      {/* FLOATING LIGHT-GREEN TOP NAVIGATION BAR */}
+      <header
         style={{
-          width: '82px',
-          backgroundColor: '#2D4337',
-          color: '#FCFDF9',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          padding: '1.5rem 0',
           position: 'sticky',
-          top: 0,
-          height: '100vh',
-          flexShrink: 0,
+          top: '12px',
           zIndex: 40,
-          boxShadow: '4px 0 20px rgba(31, 45, 36, 0.08)',
+          width: '100%',
+          maxWidth: '1340px',
+          margin: '12px auto 0 auto',
+          padding: '0 1.25rem',
         }}
       >
-        <button
-          type="button"
-          onClick={() => navigateTo('home')}
-          title="SageRx Home"
-          style={{ background: 'none', border: 'none', cursor: 'pointer', textAlign: 'center', marginBottom: '2.5rem', padding: 0 }}
-        >
-          <div
-            style={{
-              width: '44px',
-              height: '44px',
-              borderRadius: '13px',
-              background: 'linear-gradient(135deg, #6D8B74 0%, #9BB39E 100%)',
-              color: '#1F2D24',
-              fontWeight: '800',
-              fontSize: '1.25rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              margin: '0 auto 0.35rem auto',
-            }}
-          >
-            S
-          </div>
-          <span style={{ fontSize: '0.72rem', fontWeight: '700', letterSpacing: '0.4px', color: '#DCE1D5' }}>
-            MedLens
-          </span>
-        </button>
-
-        {/* Main 4 Page Icons */}
-        <nav style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem', flex: 1 }}>
-          <SidebarIconButton
-            label="Home"
-            active={effectivePage === 'home'}
-            onClick={() => navigateTo('home')}
-          >
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 10.5L12 3l9 7.5" />
-              <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
-              <path d="M9 21v-6h6v6" />
-            </svg>
-          </SidebarIconButton>
-
-          <SidebarIconButton
-            label={user ? 'Recent Scans' : 'Recent Scans (Sign in)'}
-            badge={user ? recentScans.length : 0}
-            active={effectivePage === 'recent'}
-            onClick={() => navigateTo('recent')}
-          >
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-              <path d="M3 3v5h5" />
-              <path d="M12 7v5l3 2" />
-            </svg>
-          </SidebarIconButton>
-
-          <SidebarIconButton
-            label={user ? 'Scanner & Chat' : 'Scanner & Chat (Sign in)'}
-            active={effectivePage === 'scanner'}
-            onClick={() => navigateTo('scanner')}
-          >
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 7V5a2 2 0 0 1 2-2h2" />
-              <path d="M17 3h2a2 2 0 0 1 2 2v2" />
-              <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
-              <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
-              <line x1="7" y1="12" x2="17" y2="12" />
-            </svg>
-          </SidebarIconButton>
-
-          <SidebarIconButton
-            label={user ? 'Medicine Cabinet' : 'Medicine Cabinet (Sign in)'}
-            badge={user ? cabinet.length : 0}
-            active={effectivePage === 'cabinet'}
-            onClick={() => navigateTo('cabinet')}
-          >
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="3" y="7" width="18" height="14" rx="3" />
-              <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-              <line x1="12" y1="11" x2="12" y2="17" />
-              <line x1="9" y1="14" x2="15" y2="14" />
-            </svg>
-          </SidebarIconButton>
-        </nav>
-
-        {/* Bottom Auth / Sign Out Icon */}
-        {user ? (
-          <SidebarIconButton label="Sign Out" active={false} onClick={handleSignOut}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-              <polyline points="16 17 21 12 16 7" />
-              <line x1="21" y1="12" x2="9" y2="12" />
-            </svg>
-          </SidebarIconButton>
-        ) : (
-          <SidebarIconButton label="Sign In" active={effectivePage === 'auth'} onClick={() => navigateTo('auth')}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-              <circle cx="12" cy="7" r="4" />
-            </svg>
-          </SidebarIconButton>
-        )}
-      </aside>
-
-      {/* RIGHT WORKSPACE AREA */}
-      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-        {/* TOP UTILITY BAR */}
-        <header
+        <div
           style={{
-            padding: '1.1rem 2.25rem',
+            background: 'linear-gradient(135deg, rgba(82, 136, 103, 0.95) 0%, rgba(105, 161, 126, 0.95) 100%)',
+            backdropFilter: 'blur(14px)',
+            borderRadius: '22px',
+            border: '1px solid rgba(255, 255, 255, 0.25)',
+            boxShadow: '0 12px 30px -14px rgba(45, 92, 64, 0.38)',
+            padding: '0.65rem 1.15rem',
             display: 'flex',
             flexWrap: 'wrap',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: '1rem',
-            borderBottom: '1px solid #E4E8DD',
-            backgroundColor: 'rgba(244, 245, 240, 0.9)',
-            backdropFilter: 'blur(8px)',
-            position: 'sticky',
-            top: 0,
-            zIndex: 30,
+            gap: '0.85rem',
           }}
         >
-          {user && effectivePage !== 'home' && effectivePage !== 'auth' && (
-            <form
-              onSubmit={handleTopSearchSubmit}
+          {/* Left Brand Pill */}
+          <button
+            type="button"
+            onClick={() => navigateTo('home')}
+            title="MedLens Home"
+            className="ml-nav-pill"
+            style={{
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.55rem',
+              padding: '0.35rem 0.95rem 0.35rem 0.4rem',
+              color: '#FFFFFF',
+            }}
+          >
+            <div
               style={{
+                width: '32px',
+                height: '32px',
+                borderRadius: '9999px',
+                backgroundColor: '#FFFFFF',
+                color: '#4B7D5E',
+                fontWeight: '800',
+                fontSize: '1.05rem',
                 display: 'flex',
                 alignItems: 'center',
-                backgroundColor: '#EFECE3',
-                border: '1px solid #DFD9C8',
-                borderRadius: '9999px',
-                padding: '0.45rem 1.1rem',
-                width: '100%',
-                maxWidth: '360px',
-                gap: '0.6rem',
+                justifyContent: 'center',
               }}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#69776D" strokeWidth="2.2">
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-              <input
-                type="text"
-                value={topSearch}
-                onChange={(e) => setTopSearch(e.target.value)}
-                placeholder="Search medication & open chat..."
-                style={{ border: 'none', background: 'transparent', outline: 'none', color: '#1F2D24', fontSize: '0.88rem', width: '100%' }}
-              />
-            </form>
-          )}
-
-          {/* Page Indicator + Account Controls */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem', marginLeft: 'auto' }}>
-            <span style={{ fontSize: '0.84rem', fontWeight: '600', color: '#56655B' }}>
-              {pageLabels[effectivePage]}
+              M
+            </div>
+            <span style={{ fontSize: '1.02rem', fontWeight: '800', letterSpacing: '-0.02em', color: '#FFFFFF' }}>
+              MedLens
             </span>
+          </button>
+
+          {/* Center Navigation Pill Group */}
+          <nav
+            className="ml-nav-pill"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.25rem',
+              padding: '0.28rem',
+              flexWrap: 'wrap',
+            }}
+          >
+            <TopNavButton
+              label="Home"
+              active={effectivePage === 'home'}
+              onClick={() => navigateTo('home')}
+            />
+            <TopNavButton
+              label="Scanner & Chat"
+              active={effectivePage === 'scanner'}
+              onClick={() => navigateTo('scanner')}
+            />
+            <TopNavButton
+              label="Medicine Cabinet"
+              badge={user ? cabinet.length : 0}
+              active={effectivePage === 'cabinet'}
+              onClick={() => navigateTo('cabinet')}
+            />
+            <TopNavButton
+              label="Recent Scans"
+              badge={user ? recentScans.length : 0}
+              active={effectivePage === 'recent'}
+              onClick={() => navigateTo('recent')}
+            />
+          </nav>
+
+          {/* Right Pill Group: Subpage Search + Auth / CTA */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+            {user && effectivePage !== 'home' && effectivePage !== 'auth' && (
+              <form
+                onSubmit={handleTopSearchSubmit}
+                className="ml-nav-pill"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  padding: '0.36rem 0.85rem',
+                  width: '195px',
+                  gap: '0.45rem',
+                }}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.2">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <input
+                  type="text"
+                  value={topSearch}
+                  onChange={(e) => setTopSearch(e.target.value)}
+                  placeholder="Quick drug lookup..."
+                  className="ml-topbar-search"
+                  style={{
+                    border: 'none',
+                    background: 'transparent',
+                    outline: 'none',
+                    color: '#FFFFFF',
+                    fontSize: '0.8rem',
+                    width: '100%',
+                  }}
+                />
+              </form>
+            )}
 
             {user ? (
               <div
+                className="ml-nav-pill"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '0.6rem',
-                  backgroundColor: '#FCFDF9',
-                  border: '1px solid #DCE1D5',
-                  padding: '0.32rem 0.55rem 0.32rem 0.4rem',
-                  borderRadius: '9999px',
+                  gap: '0.5rem',
+                  padding: '0.26rem 0.35rem 0.26rem 0.32rem',
                 }}
               >
                 {user.user_metadata?.avatar_url ? (
@@ -622,10 +561,10 @@ export default function App() {
                       width: '28px',
                       height: '28px',
                       borderRadius: '50%',
-                      backgroundColor: '#2D4337',
-                      color: '#FCFDF9',
+                      backgroundColor: '#FFFFFF',
+                      color: '#4B7D5E',
                       fontSize: '0.78rem',
-                      fontWeight: '700',
+                      fontWeight: '800',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -634,7 +573,7 @@ export default function App() {
                     {displayName.charAt(0).toUpperCase()}
                   </div>
                 )}
-                <span style={{ fontSize: '0.84rem', fontWeight: '600', color: '#1F2D24' }}>
+                <span style={{ fontSize: '0.83rem', fontWeight: '600', color: '#FFFFFF', paddingRight: '0.15rem' }}>
                   {displayName}
                 </span>
                 <button
@@ -642,11 +581,11 @@ export default function App() {
                   onClick={handleSignOut}
                   style={{
                     border: 'none',
-                    backgroundColor: '#EEF0E8',
-                    color: '#56655B',
-                    fontSize: '0.74rem',
-                    fontWeight: '600',
-                    padding: '0.28rem 0.65rem',
+                    backgroundColor: '#FFFFFF',
+                    color: '#1D3125',
+                    fontSize: '0.76rem',
+                    fontWeight: '700',
+                    padding: '0.32rem 0.78rem',
                     borderRadius: '9999px',
                     cursor: 'pointer',
                   }}
@@ -655,159 +594,184 @@ export default function App() {
                 </button>
               </div>
             ) : (
-              <button
-                type="button"
-                onClick={() => navigateTo('auth')}
+              <div
+                className="ml-nav-pill"
                 style={{
-                  padding: '0.48rem 1.15rem',
-                  borderRadius: '9999px',
-                  border: 'none',
-                  background: 'linear-gradient(135deg, #2D4337 0%, #3A5445 100%)',
-                  color: '#FCFDF9',
-                  fontSize: '0.84rem',
-                  fontWeight: '600',
-                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.25rem',
+                  padding: '0.25rem 0.28rem 0.25rem 0.35rem',
                 }}
               >
-                Sign In
-              </button>
-            )}
-          </div>
-        </header>
-
-        {/* ACTIVE PAGE VIEWPORT */}
-        <main style={{ flex: 1, width: '100%', maxWidth: '1320px', margin: '0 auto', padding: '2rem 2.25rem 3.5rem 2.25rem' }}>
-          {effectivePage === 'home' && (
-            <HomePage
-              onNavigate={navigateTo}
-              identifiedDrug={user ? identifiedDrug : ''}
-              cabinet={user ? cabinet : []}
-              recentScans={user ? recentScans : []}
-              onOpenDrugInChat={handleOpenDrugInChat}
-            />
-          )}
-
-          {effectivePage === 'auth' && (
-            <div>
-              <AuthPage
-                notice={authNotice}
-                returnTo="home"
-                onAuthSuccess={() => navigateTo('home')}
-              />
-              <div style={{ textAlign: 'center', marginTop: '1.15rem' }}>
                 <button
                   type="button"
-                  onClick={() => navigateTo('home')}
+                  onClick={() => navigateTo('auth')}
                   style={{
-                    background: 'none',
+                    padding: '0.42rem 0.9rem',
+                    borderRadius: '9999px',
                     border: 'none',
-                    color: '#56655B',
-                    fontSize: '0.86rem',
+                    backgroundColor: 'transparent',
+                    color: '#FFFFFF',
+                    fontSize: '0.84rem',
                     fontWeight: '600',
                     cursor: 'pointer',
                   }}
                 >
-                  ← Back to Home
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  className="ml-btn-white"
+                  onClick={() => navigateTo('scanner')}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.35rem',
+                    padding: '0.44rem 1rem',
+                    borderRadius: '9999px',
+                    border: 'none',
+                    backgroundColor: '#FFFFFF',
+                    color: '#1D3125',
+                    fontSize: '0.84rem',
+                    fontWeight: '700',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <span>Start free</span>
+                  <span className="ml-arrow">→</span>
                 </button>
               </div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* ACTIVE PAGE VIEWPORT */}
+      <main
+        style={{
+          flex: 1,
+          width: '100%',
+          maxWidth: '1340px',
+          margin: '0 auto',
+          padding: '1.35rem 1.25rem 3.5rem 1.25rem',
+        }}
+      >
+        {effectivePage === 'home' && <HomePage onNavigate={navigateTo} />}
+
+        {effectivePage === 'auth' && (
+          <div>
+            <AuthPage
+              notice={authNotice}
+              returnTo="home"
+              onAuthSuccess={() => navigateTo('home')}
+            />
+            <div style={{ textAlign: 'center', marginTop: '1.15rem' }}>
+              <button
+                type="button"
+                onClick={() => navigateTo('home')}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#566B5E',
+                  fontSize: '0.86rem',
+                  fontWeight: '600',
+                  cursor: 'pointer',
+                }}
+              >
+                ← Back to Home
+              </button>
             </div>
-          )}
+          </div>
+        )}
 
-          {user && effectivePage === 'scanner' && (
-            <ScannerPage
-              selectedFile={selectedFile}
-              previewUrl={previewUrl}
-              isScanning={isScanning}
-              identifiedDrug={identifiedDrug}
-              isInCabinet={isInCabinet}
-              onFileChange={handleFileChange}
-              onScan={handleScan}
-              onManualDrugSelect={handleManualDrugSelect}
-              onToggleCabinet={() => handleSendToCabinet(identifiedDrug)}
-              onTriggerInteraction={handleTriggerInteraction}
-              chatboxElement={
-                <Chatbox
-                  drugName={identifiedDrug}
-                  externalPrompt={queuedPrompt}
-                  threadsByDrug={threadsByDrug}
-                  setThreadsByDrug={setThreadsByDrug}
-                />
-              }
-            />
-          )}
+        {user && effectivePage === 'scanner' && (
+          <ScannerPage
+            selectedFile={selectedFile}
+            previewUrl={previewUrl}
+            isScanning={isScanning}
+            identifiedDrug={identifiedDrug}
+            isInCabinet={isInCabinet}
+            onFileChange={handleFileChange}
+            onScan={handleScan}
+            onManualDrugSelect={handleManualDrugSelect}
+            onToggleCabinet={() => handleSendToCabinet(identifiedDrug)}
+            onTriggerInteraction={handleTriggerInteraction}
+            chatboxElement={
+              <Chatbox
+                drugName={identifiedDrug}
+                externalPrompt={queuedPrompt}
+                threadsByDrug={threadsByDrug}
+                setThreadsByDrug={setThreadsByDrug}
+              />
+            }
+          />
+        )}
 
-          {user && effectivePage === 'cabinet' && (
-            <CabinetPage
-              cabinet={cabinet}
-              prefillName={prefillMedName}
-              onClearPrefill={() => setPrefillMedName('')}
-              onAddMedication={handleAddToCabinet}
-              onToggleTaken={handleToggleTaken}
-              onToggleStar={handleToggleStar}
-              onUpdateSchedule={handleUpdateSchedule}
-              onRemoveMedication={handleRemoveMedication}
-              onOpenInChat={handleOpenDrugInChat}
-            />
-          )}
+        {user && effectivePage === 'cabinet' && (
+          <CabinetPage
+            cabinet={cabinet}
+            prefillName={prefillMedName}
+            onClearPrefill={() => setPrefillMedName('')}
+            onAddMedication={handleAddToCabinet}
+            onToggleTaken={handleToggleTaken}
+            onToggleStar={handleToggleStar}
+            onUpdateSchedule={handleUpdateSchedule}
+            onRemoveMedication={handleRemoveMedication}
+            onOpenInChat={handleOpenDrugInChat}
+          />
+        )}
 
-          {user && effectivePage === 'recent' && (
-            <RecentScansPage
-              recentScans={recentScans}
-              cabinet={cabinet}
-              identifiedDrug={identifiedDrug}
-              onOpenInChat={handleOpenDrugInChat}
-              onSaveToCabinet={(drugName) => handleSendToCabinet(drugName)}
-              onDeleteScan={handleDeleteScan}
-              onClearHistory={handleClearHistory}
-              onGoToScanner={() => navigateTo('scanner')}
-            />
-          )}
-        </main>
-      </div>
+        {user && effectivePage === 'recent' && (
+          <RecentScansPage
+            recentScans={recentScans}
+            cabinet={cabinet}
+            identifiedDrug={identifiedDrug}
+            onOpenInChat={handleOpenDrugInChat}
+            onSaveToCabinet={(drugName) => handleSendToCabinet(drugName)}
+            onDeleteScan={handleDeleteScan}
+            onClearHistory={handleClearHistory}
+            onGoToScanner={() => navigateTo('scanner')}
+          />
+        )}
+      </main>
     </div>
   );
 }
 
-function SidebarIconButton({ label, badge, active, onClick, children }) {
+function TopNavButton({ label, badge, active, onClick }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={label}
-      className={`sagerx-rail-btn ${active ? 'active' : ''}`}
+      className={`ml-topnav-btn ${active ? 'active' : ''}`}
       style={{
-        position: 'relative',
-        width: '48px',
-        height: '48px',
-        borderRadius: '14px',
-        border: 'none',
-        backgroundColor: active ? '#6D8B74' : 'transparent',
-        color: active ? '#FCFDF9' : '#B8C4BA',
-        display: 'flex',
+        display: 'inline-flex',
         alignItems: 'center',
-        justifyContent: 'center',
+        gap: '0.42rem',
+        padding: '0.42rem 0.92rem',
+        borderRadius: '9999px',
+        border: 'none',
+        backgroundColor: active ? '#FFFFFF' : 'transparent',
+        color: active ? '#1D3125' : 'rgba(255, 255, 255, 0.92)',
+        fontSize: '0.84rem',
+        fontWeight: active ? '700' : '500',
         cursor: 'pointer',
-        transition: 'all 0.18s ease',
-        boxShadow: active ? '0 6px 14px rgba(15, 28, 21, 0.28)' : 'none',
       }}
     >
-      {children}
+      <span>{label}</span>
 
       {typeof badge === 'number' && badge > 0 && (
         <span
           style={{
-            position: 'absolute',
-            top: '5px',
-            right: '5px',
-            minWidth: '16px',
-            height: '16px',
-            padding: '0 4px',
+            minWidth: '18px',
+            height: '18px',
+            padding: '0 5px',
             borderRadius: '9999px',
-            backgroundColor: active ? '#FCFDF9' : '#526E5D',
-            color: active ? '#2D4337' : '#FCFDF9',
-            fontSize: '0.62rem',
+            backgroundColor: active ? '#E7F3EB' : 'rgba(255, 255, 255, 0.22)',
+            color: active ? '#4B7D5E' : '#FFFFFF',
+            fontSize: '0.68rem',
             fontWeight: '800',
-            display: 'flex',
+            display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
           }}
@@ -815,8 +779,6 @@ function SidebarIconButton({ label, badge, active, onClick, children }) {
           {badge}
         </span>
       )}
-
-      <span className="sagerx-rail-tooltip">{label}</span>
     </button>
   );
 }

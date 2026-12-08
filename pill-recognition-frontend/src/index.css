@@ -569,61 +569,93 @@ html, body, #root {
   }
 }
 
-/* How to Use MedLens — Cursor-Tracking Metallic Gold Glow */
-.ml-guide-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.35rem;
-}
 
-.ml-gold-card {
+/* How to Use MedLens — Sleek Algorithm Step List + Cursor Metallic Gold Glow */
+.ml-algo-container {
+  max-width: 880px;
+  margin: 0 auto;
   position: relative;
-  border-radius: 22px;
-  background-color: #FFFFFF;
-  border: 1px solid #DCEBE1;
-  padding: 1.65rem 1.7rem;
+}
+
+.ml-algo-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+/* Continuous Vertical Algorithm Spine */
+.ml-algo-list::before {
+  content: '';
+  position: absolute;
+  left: 27px;
+  top: 26px;
+  bottom: 26px;
+  width: 1.5px;
+  background: linear-gradient(
+    180deg,
+    rgba(113, 168, 133, 0.15) 0%,
+    rgba(113, 168, 133, 0.55) 18%,
+    rgba(113, 168, 133, 0.55) 82%,
+    rgba(113, 168, 133, 0.15) 100%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+.ml-algo-step {
+  position: relative;
+  border-radius: 16px;
+  padding: 1.05rem 1.35rem 1.05rem 0.9rem;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.15rem;
+  background-color: transparent;
+  border: 1px solid transparent;
   overflow: hidden;
-  box-shadow: 0 10px 26px -18px rgba(29, 49, 37, 0.14);
-  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.28s ease,
-    border-color 0.28s ease;
-  animation: mlFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.24s ease,
+    border-color 0.24s ease,
+    box-shadow 0.26s ease;
+  animation: mlFadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.ml-gold-card:hover {
-  transform: translateY(-4px);
+.ml-algo-step:hover {
+  transform: translateX(4px);
+  background-color: rgba(255, 255, 255, 0.92);
   border-color: rgba(212, 175, 55, 0.35);
-  box-shadow: 0 18px 38px -16px rgba(184, 138, 40, 0.24),
-    0 8px 20px -12px rgba(29, 49, 37, 0.08);
+  box-shadow: 0 12px 28px -16px rgba(180, 136, 36, 0.26),
+    0 4px 12px -8px rgba(29, 49, 37, 0.06);
 }
 
-/* Cursor-Following Soft Metallic Gold Surface Sheen */
-.ml-gold-card-glow {
+/* Cursor-Following Soft Metallic Gold Sheen */
+.ml-algo-glow {
   position: absolute;
   inset: 0;
   border-radius: inherit;
   background: radial-gradient(
-    290px circle at var(--mouse-x, -999px) var(--mouse-y, -999px),
-    rgba(222, 182, 72, 0.14),
+    260px circle at var(--mouse-x, -999px) var(--mouse-y, -999px),
+    rgba(222, 182, 72, 0.15),
     rgba(247, 226, 156, 0.06) 45%,
     transparent 75%
   );
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.25s ease;
+  transition: opacity 0.22s ease;
   z-index: 1;
 }
 
-/* Cursor-Following Crisp Metallic Gold Border Rim */
-.ml-gold-card-border {
+/* Cursor-Following Crisp Metallic Gold Rim */
+.ml-algo-border {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  padding: 1.5px;
+  padding: 1.25px;
   background: radial-gradient(
-    230px circle at var(--mouse-x, -999px) var(--mouse-y, -999px),
+    210px circle at var(--mouse-x, -999px) var(--mouse-y, -999px),
     rgba(212, 175, 55, 0.9),
-    rgba(244, 219, 138, 0.5) 42%,
+    rgba(244, 219, 138, 0.45) 45%,
     transparent 75%
   );
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
@@ -631,67 +663,82 @@ html, body, #root {
   mask-composite: exclude;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.25s ease;
+  transition: opacity 0.22s ease;
   z-index: 2;
 }
 
-.ml-gold-card:hover .ml-gold-card-glow,
-.ml-gold-card:hover .ml-gold-card-border {
+.ml-algo-step:hover .ml-algo-glow,
+.ml-algo-step:hover .ml-algo-border {
   opacity: 1;
 }
 
-.ml-guide-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 13px;
-  background-color: #EDF6F0;
-  border: 1px solid #D3E6D9;
+/* Numbered Node on the Algorithm Spine */
+.ml-algo-index {
+  position: relative;
+  z-index: 3;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  background-color: #FFFFFF;
+  border: 1.5px solid #C8DFD0;
+  color: #4B7D5E;
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.25rem;
-  animation: mlIconFloat 4.5s ease-in-out infinite;
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-    background 0.25s ease,
-    border-color 0.25s ease;
+  box-shadow: 0 2px 8px -4px rgba(29, 49, 37, 0.16);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.24s ease,
+    border-color 0.24s ease,
+    color 0.24s ease,
+    box-shadow 0.24s ease;
 }
 
-.ml-gold-card:hover .ml-guide-icon {
-  background: linear-gradient(135deg, #FCF6E3 0%, #F4E5BA 100%);
-  border-color: rgba(212, 175, 55, 0.6);
-  transform: scale(1.07) rotate(-2deg);
+.ml-algo-step:hover .ml-algo-index {
+  transform: scale(1.08);
+  background: linear-gradient(135deg, #FCF6E3 0%, #F4E3B2 100%);
+  border-color: #D4AF37;
+  color: #8C6414;
+  box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.16);
 }
 
-.ml-guide-step-num {
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: #7FA68D;
-  transition: color 0.25s ease;
+.ml-algo-tag {
+  position: relative;
+  z-index: 3;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #4B7D5E;
+  background-color: #EDF6F0;
+  border: 1px solid #D3E6D9;
+  padding: 0.26rem 0.72rem;
+  border-radius: 9999px;
+  white-space: nowrap;
+  transition: background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease;
 }
 
-.ml-gold-card:hover .ml-guide-step-num {
-  color: #B48624;
+.ml-algo-step:hover .ml-algo-tag {
+  background-color: #FCF8EC;
+  border-color: rgba(212, 175, 55, 0.45);
+  color: #8C6719;
 }
 
-@keyframes mlIconFloat {
-  0%, 100% {
-    transform: translateY(0);
+@media (max-width: 720px) {
+  .ml-algo-step {
+    grid-template-columns: 36px minmax(0, 1fr);
+    align-items: start;
+    padding: 0.95rem 1rem 0.95rem 0.75rem;
   }
-  50% {
-    transform: translateY(-2.5px);
-  }
-}
 
-@media (max-width: 1024px) {
-  .ml-guide-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .ml-algo-list::before {
+    left: 25px;
   }
-}
 
-@media (max-width: 640px) {
-  .ml-guide-grid {
-    grid-template-columns: 1fr;
+  .ml-algo-tag {
+    grid-column: 2;
+    justify-self: start;
+    margin-top: 0.2rem;
   }
 }
 
@@ -1178,5 +1225,283 @@ html, body, #root {
 @media (max-width: 600px) {
   .ml-footer-columns {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ==========================================================================
+   DISTINCT SCROLL-REVEAL ANIMATIONS PER HOMEPAGE SECTION
+   ========================================================================== */
+
+/* 1. Juggling Habits: Unblur Rise + Horizontal Curtain Expand */
+.ml-sr-blur {
+  opacity: 0;
+  filter: blur(8px);
+  transform: translateY(24px);
+}
+.is-visible .ml-sr-blur,
+.ml-sr-blur.is-visible {
+  opacity: 1;
+  filter: blur(0);
+  transform: translateY(0);
+  animation: mlRevealBlurUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.ml-sr-curtain {
+  opacity: 0;
+  clip-path: inset(0 16% 0 16%);
+  transform: scale(0.96);
+}
+.is-visible .ml-sr-curtain {
+  opacity: 1;
+  clip-path: inset(0 0% 0 0%);
+  transform: scale(1);
+  animation: mlRevealCurtain 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.14s backwards;
+}
+
+/* 2. USP Hub Diagram: 3D Perspective Depth Rise */
+.ml-hub-section.ml-sr-3d {
+  opacity: 0;
+  transform: perspective(1100px) rotateX(7deg) translateY(38px) scale(0.96);
+  transform-origin: center top;
+}
+.ml-hub-section.ml-sr-3d.is-visible {
+  opacity: 1;
+  transform: perspective(1100px) rotateX(0deg) translateY(0) scale(1);
+  animation: mlRevealPerspective 0.85s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* 3. 5-Step Workflow: Cascade Drop-In + Elevated Stage Lift */
+.ml-sr-drop {
+  opacity: 0;
+  transform: translateY(-24px) scale(0.96);
+}
+.is-visible .ml-sr-drop {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  animation: mlRevealDrop 0.6s cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0s) backwards;
+}
+
+.ml-sr-lift {
+  opacity: 0;
+  transform: translateY(36px) scale(0.96);
+}
+.is-visible .ml-sr-lift {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  animation: mlRevealLift 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.28s backwards;
+}
+
+/* 4. How to Use MedLens: Slide Out From the Left Side + Vertical Spine Draw */
+.ml-algo-step {
+  opacity: 0;
+  transform: translateX(-72px);
+  animation: none !important;
+}
+
+.is-visible .ml-algo-step {
+  opacity: 1;
+  transform: translateX(0);
+  animation: mlRevealFromLeft 0.65s cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0s) backwards !important;
+}
+
+.is-visible .ml-algo-step:hover {
+  transform: translateX(6px);
+}
+
+.ml-algo-list::before {
+  transform-origin: top center;
+  transform: scaleY(0);
+  transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
+}
+
+.is-visible .ml-algo-list::before {
+  transform: scaleY(1);
+}
+
+/* 5. Privacy & Architecture Badges: Buoyant Bubble Spring Pop-In */
+.ml-sr-bubble-pop {
+  opacity: 0;
+  transform: scale(0.55) translateY(24px);
+}
+.is-visible .ml-sr-bubble-pop {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  animation: mlRevealBubblePop 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) var(--stagger, 0s) backwards;
+}
+
+/* 6. FAQ Accordion: Opposing Left Header & Staggered Right Cards */
+.ml-sr-from-left {
+  opacity: 0;
+  transform: translateX(-44px);
+}
+.is-visible .ml-sr-from-left {
+  opacity: 1;
+  transform: translateX(0);
+  animation: mlRevealLeftSoft 0.65s cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0s) backwards;
+}
+
+.ml-sr-from-right {
+  opacity: 0;
+  transform: translateX(48px);
+}
+.is-visible .ml-sr-from-right {
+  opacity: 1;
+  transform: translateX(0);
+  animation: mlRevealFromRight 0.62s cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0s) backwards;
+}
+
+/* 7. Bottom CTA Banner: Horizon Iris Clip-Path Expand */
+.ml-sr-horizon {
+  opacity: 0;
+  clip-path: inset(10% 5% 10% 5% round 26px);
+  transform: translateY(28px) scale(0.97);
+}
+.ml-sr-horizon.is-visible {
+  opacity: 1;
+  clip-path: inset(0% 0% 0% 0% round 26px);
+  transform: translateY(0) scale(1);
+  animation: mlRevealHorizon 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* 8. Multi-Column Footer: Gentle Staggered Rise */
+.ml-sr-footer-rise {
+  opacity: 0;
+  transform: translateY(22px);
+}
+.is-visible .ml-sr-footer-rise {
+  opacity: 1;
+  transform: translateY(0);
+  animation: mlRevealFooterUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0s) backwards;
+}
+
+/* Scroll-Reveal Keyframes */
+@keyframes mlRevealBlurUp {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+
+@keyframes mlRevealCurtain {
+  from {
+    opacity: 0;
+    clip-path: inset(0 16% 0 16%);
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0% 0 0%);
+    transform: scale(1);
+  }
+}
+
+@keyframes mlRevealPerspective {
+  from {
+    opacity: 0;
+    transform: perspective(1100px) rotateX(7deg) translateY(38px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1100px) rotateX(0deg) translateY(0) scale(1);
+  }
+}
+
+@keyframes mlRevealDrop {
+  from {
+    opacity: 0;
+    transform: translateY(-24px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mlRevealLift {
+  from {
+    opacity: 0;
+    transform: translateY(36px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mlRevealFromLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-72px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes mlRevealLeftSoft {
+  from {
+    opacity: 0;
+    transform: translateX(-44px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes mlRevealFromRight {
+  from {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes mlRevealBubblePop {
+  0% {
+    opacity: 0;
+    transform: scale(0.55) translateY(24px);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.05) translateY(-3px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes mlRevealHorizon {
+  from {
+    opacity: 0;
+    clip-path: inset(10% 5% 10% 5% round 26px);
+    transform: translateY(28px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0% 0% 0% 0% round 26px);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mlRevealFooterUp {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import MedLensFlowDiagram from './MedLensFlowDiagram';
 
 const WORKFLOW_STEPS = [
@@ -127,42 +127,36 @@ const JUGGLING_HABITS = [
 const HOW_TO_USE_STEPS = [
   {
     step: '01',
-    icon: '🔐',
     badge: 'Account & Privacy',
     title: 'Sign in to unlock your workspace',
     desc: 'Browse the overview freely, then sign in with Google or email to create your private, cloud-synced MedLens workspace.',
   },
   {
     step: '02',
-    icon: '📸',
     badge: 'Scanner & Chat',
     title: 'Upload a pill photo or type a name',
     desc: 'Open Scanner & Chat to snap a loose tablet, blister pack, or bottle—or type any medication name directly for instant lookup.',
   },
   {
     step: '03',
-    icon: '🏛️',
     badge: 'openFDA Grounded',
     title: 'Review official FDA label insights',
     desc: 'MedLens identifies the active generic ingredient and pulls structured indications, dosage limits, and warnings from openFDA.',
   },
   {
     step: '04',
-    icon: '💬',
     badge: 'Cited AI Assistant',
     title: 'Ask questions & check interactions',
     desc: 'Chat in plain English about side effects or use one-click interaction checks—every reply shows clear FDA-verified vs. general badges.',
   },
   {
     step: '05',
-    icon: '💊',
     badge: 'Medicine Cabinet',
     title: 'Save to your cabinet & log doses',
     desc: 'Click + Add to Cabinet after any scan to pre-fill the drug name, enter your daily dosage schedule, and check off doses as taken.',
   },
   {
     step: '06',
-    icon: '🕒',
     badge: 'Recent Scans',
     title: 'Revisit past lookups anytime',
     desc: 'Open Recent Scans to jump straight back into previous medication threads or save earlier detections without re-uploading photos.',
@@ -231,11 +225,41 @@ const FAQ_ITEMS = [
   },
 ];
 
+function useScrollReveal(threshold = 0.14) {
+  const ref = useRef(null);
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold, rootMargin: '0px 0px -45px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [threshold]);
+
+  return [ref, isVisible];
+}
+
 export default function HomePage({ onNavigate }) {
   const [showToast, setShowToast] = useState(true);
   const [activeStep, setActiveStep] = useState(0);
   const [openFaqIdx, setOpenFaqIdx] = useState(0);
   const [activeTrustIdx, setActiveTrustIdx] = useState(null);
+  const [juggleRef, juggleVisible] = useScrollReveal(0.16);
+  const [workflowRef, workflowVisible] = useScrollReveal(0.12);
+  const [guideRef, guideVisible] = useScrollReveal(0.12);
+  const [trustRef, trustVisible] = useScrollReveal(0.18);
+  const [faqRef, faqVisible] = useScrollReveal(0.12);
+  const [ctaRef, ctaVisible] = useScrollReveal(0.18);
+  const [footerRef, footerVisible] = useScrollReveal(0.08);
 
   const currentStep = WORKFLOW_STEPS[activeStep];
 
@@ -582,7 +606,10 @@ export default function HomePage({ onNavigate }) {
       </section>
 
       {/* EVERYTHING YOU ARE JUGGLING TODAY (Slow Leftward Queue) */}
-      <section className="ml-juggle-section">
+      <section
+   ref={juggleRef}
+   className={`ml-juggle-section ${juggleVisible ? 'is-visible' : ''}`}
+ >
         <div style={{ maxWidth: '660px', margin: '0 auto 2rem auto', padding: '0 1rem' }}>
           <h2
             style={{
@@ -604,7 +631,7 @@ export default function HomePage({ onNavigate }) {
           </p>
         </div>
 
-        <div className="ml-marquee-viewport">
+        <div className="ml-marquee-viewport ml-sr-curtain">
           <div className="ml-marquee-track">
             {[0, 1].map((copyIdx) => (
               <div
@@ -628,9 +655,9 @@ export default function HomePage({ onNavigate }) {
       </section>
 
       {/* ANIMATED USP FLOWING DATA PULSES DIAGRAM */}
-   <MedLensFlowDiagram onNavigate={onNavigate} />
+      <MedLensFlowDiagram onNavigate={onNavigate} />
 
-      {/* EDITORIAL 5-STEP END-TO-END WORKFLOW (Replaces the 3 cards) */}
+      {/* EDITORIAL 5-STEP END-TO-END WORKFLOW */}
       <section
         id="how-medlens-works"
         style={{
@@ -638,7 +665,6 @@ export default function HomePage({ onNavigate }) {
           padding: '1rem 0.5rem',
         }}
       >
-        {/* Top-left Pill Eyebrow */}
         <div
           style={{
             display: 'inline-flex',
@@ -672,7 +698,6 @@ export default function HomePage({ onNavigate }) {
           <span>One pill, end to end</span>
         </div>
 
-        {/* Split Editorial Header */}
         <div className="ml-workflow-header">
           <h2
             style={{
@@ -709,7 +734,6 @@ export default function HomePage({ onNavigate }) {
           </p>
         </div>
 
-        {/* Connected 5-Step Horizontal Timeline */}
         <div className="ml-workflow-steps">
           {WORKFLOW_STEPS.map((step, index) => {
             const isActive = index === activeStep;
@@ -773,7 +797,6 @@ export default function HomePage({ onNavigate }) {
           })}
         </div>
 
-        {/* INTERACTIVE SCREEN PREVIEW FOR SELECTED STEP */}
         <div
           style={{
             maxWidth: '940px',
@@ -785,7 +808,6 @@ export default function HomePage({ onNavigate }) {
             overflow: 'hidden',
           }}
         >
-          {/* Browser Chrome Bar */}
           <div
             style={{
               padding: '0.72rem 1.15rem',
@@ -860,16 +882,15 @@ export default function HomePage({ onNavigate }) {
             </div>
           </div>
 
-          {/* Dynamic Stage Body */}
           <div key={activeStep} className="ml-workflow-stage" style={{ padding: '1.5rem 1.75rem' }}>
             <WorkflowStageScreen stepIndex={activeStep} />
           </div>
         </div>
       </section>
 
-      {/* HOW TO USE MEDLENS (With Cursor-Tracking Metallic Gold Glow) */}
+      {/* HOW TO USE MEDLENS (Sleek Algorithm Steps with Cursor Metallic Gold Glow) */}
       <section style={{ padding: '0.5rem 0.5rem 0 0.5rem' }}>
-        <div style={{ textAlign: 'center', maxWidth: '660px', margin: '0 auto 2.5rem auto' }}>
+        <div style={{ textAlign: 'center', maxWidth: '640px', margin: '0 auto 2.5rem auto' }}>
           <div
             style={{
               display: 'inline-flex',
@@ -900,7 +921,7 @@ export default function HomePage({ onNavigate }) {
             >
               ✦
             </span>
-            <span>Quick Start Guide</span>
+            <span>Execution Guide</span>
           </div>
 
           <h2
@@ -922,16 +943,17 @@ export default function HomePage({ onNavigate }) {
             </span>
           </h2>
 
-          <p style={{ margin: 0, fontSize: '0.98rem', lineHeight: '1.62', color: '#566B5E' }}>
-            Everything you need to identify medications, verify FDA safety details, and organize
-            your daily routine in minutes.
+          <p style={{ margin: 0, fontSize: '0.96rem', lineHeight: '1.6', color: '#566B5E' }}>
+            Follow six sequential steps from camera capture to daily dosage tracking.
           </p>
         </div>
 
-        <div className="ml-guide-grid">
-          {HOW_TO_USE_STEPS.map((item, idx) => (
-            <HowToUseCard key={item.step} item={item} index={idx} />
-          ))}
+        <div className="ml-algo-container">
+          <div className="ml-algo-list">
+            {HOW_TO_USE_STEPS.map((item, idx) => (
+              <AlgorithmStepRow key={item.step} item={item} index={idx} />
+            ))}
+          </div>
         </div>
       </section>
 
@@ -970,7 +992,6 @@ export default function HomePage({ onNavigate }) {
                 className={`ml-trust-node ${isOpen ? 'active' : ''}`}
                 onMouseLeave={() => setActiveTrustIdx(null)}
               >
-                {/* Circular Pop-Out Orb */}
                 <div className="ml-circle-orb" role="tooltip">
                   <div className="ml-bubble-field" aria-hidden="true">
                     <span className="ml-bubble ml-bubble-1" />
@@ -1041,7 +1062,6 @@ export default function HomePage({ onNavigate }) {
                   </div>
                 </div>
 
-                {/* Initially Visible Pill Badge */}
                 <button
                   type="button"
                   className="ml-trust-badge"
@@ -1061,7 +1081,6 @@ export default function HomePage({ onNavigate }) {
       {/* EDITORIAL FAQ ACCORDION */}
       <section id="faq-section" style={{ padding: '0.5rem 0.5rem 0 0.5rem', scrollMarginTop: '96px' }}>
         <div className="ml-faq-layout">
-          {/* Left Sticky Header Column */}
           <div className="ml-faq-sticky">
             <div
               style={{
@@ -1146,7 +1165,6 @@ export default function HomePage({ onNavigate }) {
             </button>
           </div>
 
-          {/* Right Smooth-Expanding Accordion Column */}
           <div className="ml-faq-list">
             {FAQ_ITEMS.map((item, idx) => {
               const isOpen = openFaqIdx === idx;
@@ -1247,7 +1265,6 @@ export default function HomePage({ onNavigate }) {
       {/* MULTI-COLUMN ABOUT & DIRECTORY FOOTER */}
       <footer className="ml-footer">
         <div className="ml-footer-main">
-          {/* Left Brand & Trust Badges Column */}
           <div className="ml-footer-brand">
             <button
               type="button"
@@ -1288,7 +1305,6 @@ export default function HomePage({ onNavigate }) {
               login. Every core feature free to start.
             </p>
 
-            {/* Minimal Icon Row */}
             <div className="ml-footer-socials">
               <button
                 type="button"
@@ -1340,7 +1356,6 @@ export default function HomePage({ onNavigate }) {
               </button>
             </div>
 
-            {/* Google Sign-In Pill Badge */}
             <button
               type="button"
               className="ml-footer-google-pill"
@@ -1355,7 +1370,6 @@ export default function HomePage({ onNavigate }) {
               <span>Continue with Google</span>
             </button>
 
-            {/* Grounding Status Pill (Reference Featured Badge Style) */}
             <button
               type="button"
               className="ml-footer-featured-badge"
@@ -1395,9 +1409,7 @@ export default function HomePage({ onNavigate }) {
             </button>
           </div>
 
-          {/* Right Multi-Column Directory */}
           <div className="ml-footer-columns">
-            {/* Column 1 */}
             <div className="ml-footer-col">
               <h4 className="ml-footer-col-title">Workspace</h4>
               <button type="button" className="ml-footer-link" onClick={() => onNavigate('scanner')}>
@@ -1417,7 +1429,6 @@ export default function HomePage({ onNavigate }) {
               </button>
             </div>
 
-            {/* Column 2 */}
             <div className="ml-footer-col">
               <h4 className="ml-footer-col-title">Capabilities</h4>
               <button type="button" className="ml-footer-link" onClick={() => onNavigate('scanner')}>
@@ -1437,7 +1448,6 @@ export default function HomePage({ onNavigate }) {
               </button>
             </div>
 
-            {/* Column 3 */}
             <div className="ml-footer-col">
               <h4 className="ml-footer-col-title">Use Cases</h4>
               <button type="button" className="ml-footer-link" onClick={() => onNavigate('scanner')}>
@@ -1457,7 +1467,6 @@ export default function HomePage({ onNavigate }) {
               </button>
             </div>
 
-            {/* Column 4 */}
             <div className="ml-footer-col">
               <h4 className="ml-footer-col-title">Architecture</h4>
               <button type="button" className="ml-footer-link" onClick={scrollToSteps}>
@@ -1474,7 +1483,6 @@ export default function HomePage({ onNavigate }) {
               </button>
             </div>
 
-            {/* Column 5 */}
             <div className="ml-footer-col">
               <h4 className="ml-footer-col-title">Get Started</h4>
               <button type="button" className="ml-footer-link" onClick={() => onNavigate('auth')}>
@@ -1488,7 +1496,6 @@ export default function HomePage({ onNavigate }) {
               </button>
             </div>
 
-            {/* Second Row Col 1: Resources */}
             <div className="ml-footer-col" style={{ marginTop: '0.75rem' }}>
               <h4 className="ml-footer-col-title">Resources</h4>
               <button type="button" className="ml-footer-link" onClick={scrollToSteps}>
@@ -1506,7 +1513,6 @@ export default function HomePage({ onNavigate }) {
               </button>
             </div>
 
-            {/* Second Row Col 2: About */}
             <div className="ml-footer-col" style={{ marginTop: '0.75rem' }}>
               <h4 className="ml-footer-col-title">About</h4>
               <button
@@ -1534,7 +1540,6 @@ export default function HomePage({ onNavigate }) {
           </div>
         </div>
 
-        {/* Middle Notice & Policy Strip */}
         <div className="ml-footer-strip">
           <span>
             <strong style={{ color: '#1D3125' }}>Medical &amp; Data Notice:</strong> MedLens is an
@@ -1567,7 +1572,6 @@ export default function HomePage({ onNavigate }) {
           </div>
         </div>
 
-        {/* Bottom Copyright & Creator Signature Bar */}
         <div className="ml-footer-strip">
           <span>© {new Date().getFullYear()} MedLens. All rights reserved.</span>
           <span>
@@ -1918,6 +1922,53 @@ function WorkflowStageScreen({ stepIndex }) {
   );
 }
 
+function AlgorithmStepRow({ item, index }) {
+  const handleMouseMove = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+  };
+
+  return (
+    <div
+      className="ml-algo-step"
+      onMouseMove={handleMouseMove}
+      style={{ animationDelay: `${index * 0.06}s` }}
+    >
+      <div className="ml-algo-glow" />
+      <div className="ml-algo-border" />
+
+      <div className="ml-algo-index">{item.step}</div>
+
+      <div style={{ position: 'relative', zIndex: 3 }}>
+        <h3
+          style={{
+            margin: '0 0 0.22rem 0',
+            fontSize: '1rem',
+            fontWeight: '700',
+            color: '#1D3125',
+            lineHeight: '1.35',
+          }}
+        >
+          {item.title}
+        </h3>
+        <p
+          style={{
+            margin: 0,
+            fontSize: '0.86rem',
+            lineHeight: '1.55',
+            color: '#566B5E',
+          }}
+        >
+          {item.desc}
+        </p>
+      </div>
+
+      <span className="ml-algo-tag">{item.badge}</span>
+    </div>
+  );
+}
+
 function StagePill({ label }) {
   return (
     <span
@@ -1943,95 +1994,5 @@ function TrustItem({ icon, text }) {
       <span style={{ opacity: 0.9 }}>{icon}</span>
       <span>{text}</span>
     </span>
-  );
-}
-
-function HowToUseCard({ item, index }) {
-  const handleMouseMove = (e) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
-    e.currentTarget.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
-  };
-
-  return (
-    <div
-      className="ml-gold-card"
-      onMouseMove={handleMouseMove}
-      style={{ animationDelay: `${index * 0.07}s` }}
-    >
-      {/* Cursor-Tracking Metallic Gold Glow Layers */}
-      <div className="ml-gold-card-glow" />
-      <div className="ml-gold-card-border" />
-
-      {/* Card Content */}
-      <div
-        style={{
-          position: 'relative',
-          zIndex: 3,
-          display: 'flex',
-          flexDirection: 'column',
-          height: '100%',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: '1.1rem',
-          }}
-        >
-          <div
-            className="ml-guide-icon"
-            style={{ animationDelay: `${index * 0.4}s` }}
-          >
-            {item.icon}
-          </div>
-
-          <span className="ml-guide-step-num">STEP {item.step}</span>
-        </div>
-
-        <h3
-          style={{
-            margin: '0 0 0.5rem 0',
-            fontSize: '1.04rem',
-            fontWeight: '700',
-            color: '#1D3125',
-            lineHeight: '1.3',
-          }}
-        >
-          {item.title}
-        </h3>
-
-        <p
-          style={{
-            margin: '0 0 1.15rem 0',
-            fontSize: '0.86rem',
-            lineHeight: '1.6',
-            color: '#566B5E',
-            flex: 1,
-          }}
-        >
-          {item.desc}
-        </p>
-
-        <div>
-          <span
-            style={{
-              display: 'inline-block',
-              fontSize: '0.72rem',
-              fontWeight: '700',
-              color: '#4B7D5E',
-              backgroundColor: '#EDF6F0',
-              border: '1px solid #D3E6D9',
-              padding: '0.24rem 0.65rem',
-              borderRadius: '9999px',
-            }}
-          >
-            {item.badge}
-          </span>
-        </div>
-      </div>
-    </div>
   );
 }

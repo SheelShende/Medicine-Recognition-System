@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 const FLOW_LANES = [
   {
@@ -118,9 +119,30 @@ const FLOW_LANES = [
 
 export default function MedLensFlowDiagram({ onNavigate }) {
   const [hoveredIdx, setHoveredIdx] = useState(null);
+  const [isVisible, setIsVisible] = useState(false);
+  const sectionRef = useRef(null);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.14, rootMargin: '0px 0px -40px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   return (
-    <section className="ml-hub-section">
+    <section
+      ref={sectionRef}
+      className={`ml-hub-section ml-sr-3d ${isVisible ? 'is-visible' : ''}`}
+    >
       {/* Editorial Header */}
       <div style={{ textAlign: 'center', maxWidth: '680px', margin: '0 auto 2.5rem auto' }}>
         <div

@@ -8,6 +8,7 @@ import ScannerPage from './pages/ScannerPage';
 import CabinetPage from './pages/CabinetPage';
 import RecentScansPage from './pages/RecentScansPage';
 import AuthPage from './pages/AuthPage';
+import { MedLensMark } from '../components/MedLensLogo';
 
 const PROTECTED_NOTICES = {
   scanner: 'Sign in to use the Pill Scanner and AI Medical Assistant.',
@@ -376,19 +377,18 @@ export default function App() {
       >
         <div
           style={{
-            width: '52px',
-            height: '52px',
-            borderRadius: '15px',
-            background: 'linear-gradient(135deg, #528867 0%, #71A885 100%)',
-            color: '#FFFFFF',
-            fontWeight: '800',
-            fontSize: '1.4rem',
+            width: '60px',
+            height: '60px',
+            borderRadius: '18px',
+            backgroundColor: '#FFFFFF',
+            border: '1px solid #D9E8DE',
+            boxShadow: '0 10px 24px -10px rgba(29, 49, 37, 0.16)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          M
+          <MedLensMark size={40} />
         </div>
         <span style={{ fontSize: '0.92rem', fontWeight: '600', color: '#566B5E' }}>
           Loading MedLens...
@@ -442,25 +442,23 @@ export default function App() {
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.55rem',
-              padding: '0.35rem 0.95rem 0.35rem 0.4rem',
+              padding: '0.32rem 0.95rem 0.32rem 0.36rem',
               color: '#FFFFFF',
             }}
           >
             <div
               style={{
-                width: '32px',
-                height: '32px',
+                width: '34px',
+                height: '34px',
                 borderRadius: '9999px',
                 backgroundColor: '#FFFFFF',
-                color: '#4B7D5E',
-                fontWeight: '800',
-                fontSize: '1.05rem',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
+                boxShadow: '0 2px 8px rgba(29, 49, 37, 0.14)',
               }}
             >
-              M
+              <MedLensMark size={24} />
             </div>
             <span style={{ fontSize: '1.02rem', fontWeight: '800', letterSpacing: '-0.02em', color: '#FFFFFF' }}>
               MedLens

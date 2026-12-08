@@ -1505,3 +1505,62 @@ html, body, #root {
     transform: translateY(0);
   }
 }
+
+/* =========================================
+   MedLens Brand Logo (Concept 03: M View-Finder)
+   ========================================= */
+.ml-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  text-decoration: none;
+  user-select: none;
+}
+
+.ml-logo-mark {
+  flex-shrink: 0;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ml-logo:hover .ml-logo-mark {
+  transform: scale(1.06);
+}
+
+.ml-logo-text-group {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+
+.ml-logo-wordmark {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: #1D3125;
+}
+
+.ml-logo-wordmark-accent {
+  color: #528867;
+}
+
+.ml-logo--dark .ml-logo-wordmark {
+  color: #F7FAF7;
+}
+
+.ml-logo--dark .ml-logo-wordmark-accent {
+  color: #71A885;
+}
+
+.ml-logo-tagline {
+  margin-top: 0.2rem;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: #566B5E;
+}
+
+.ml-logo--dark .ml-logo-tagline {
+  color: #A7C2B1;
+}

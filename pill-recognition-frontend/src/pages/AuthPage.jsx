@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { supabase } from '../supabaseClient';
+import { MedLensMark } from '../../components/MedLensLogo';
 
 export default function AuthPage({ onAuthSuccess, notice, returnTo = 'cabinet' }) {
   const [mode, setMode] = useState('login'); // 'login' | 'signup'
@@ -22,7 +23,7 @@ export default function AuthPage({ onAuthSuccess, notice, returnTo = 'cabinet' }
         options: {
           redirectTo: window.location.origin,
           queryParams: {
-            prompt: 'select_account', // Opens the device/browser Google account picker
+            prompt: 'select_account',
           },
         },
       });
@@ -95,23 +96,22 @@ export default function AuthPage({ onAuthSuccess, notice, returnTo = 'cabinet' }
         <div style={{ textAlign: 'center', marginBottom: '1.6rem' }}>
           <div
             style={{
-              width: '50px',
-              height: '50px',
-              borderRadius: '15px',
-              background: 'linear-gradient(135deg, #2D4337 0%, #526E5D 100%)',
-              color: '#FCFDF9',
-              fontWeight: '800',
-              fontSize: '1.35rem',
+              width: '60px',
+              height: '60px',
+              borderRadius: '18px',
+              backgroundColor: '#F2F8F4',
+              border: '1px solid #CFE3D5',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              margin: '0 auto 0.9rem auto',
+              margin: '0 auto 0.95rem auto',
+              boxShadow: '0 8px 20px -10px rgba(29, 49, 37, 0.2)',
             }}
           >
-            S
+            <MedLensMark size={40} />
           </div>
           <h1 style={{ margin: '0 0 0.35rem 0', fontSize: '1.5rem', fontWeight: '800', color: '#1F2D24' }}>
-            {mode === 'login' ? 'Welcome back to SageRx' : 'Create your SageRx account'}
+            {mode === 'login' ? 'Welcome back to MedLens' : 'Create your MedLens account'}
           </h1>
           <p style={{ margin: 0, fontSize: '0.9rem', color: '#56655B' }}>
             Choose an account from your device or sign in with email.

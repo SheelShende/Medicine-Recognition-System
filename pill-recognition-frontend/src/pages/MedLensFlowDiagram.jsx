@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import { useState, useEffect, useRef } from 'react';
+import { MedLensMark } from '../../components/MedLensLogo';
 
 const FLOW_LANES = [
   {
@@ -384,28 +384,12 @@ export default function MedLensFlowDiagram({ onNavigate }) {
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: '0.35rem',
+            gap: '0.3rem',
             cursor: 'pointer',
             zIndex: 5,
           }}
         >
-          <div
-            style={{
-              width: '44px',
-              height: '44px',
-              borderRadius: '13px',
-              background: 'linear-gradient(135deg, #528867 0%, #71A885 100%)',
-              color: '#FFFFFF',
-              fontWeight: '800',
-              fontSize: '1.3rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 8px 18px -6px rgba(75, 125, 94, 0.55)',
-            }}
-          >
-            M
-          </div>
+          <MedLensMark size={46} />
           <span style={{ fontSize: '0.82rem', fontWeight: '800', color: '#1D3125', letterSpacing: '-0.01em' }}>
             MedLens
           </span>
@@ -501,16 +485,21 @@ export default function MedLensFlowDiagram({ onNavigate }) {
           <span>↓</span>
           <div
             style={{
-              padding: '0.65rem 1.25rem',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.5rem',
+              padding: '0.55rem 1.2rem',
               borderRadius: '9999px',
-              background: 'linear-gradient(135deg, #528867 0%, #71A885 100%)',
-              color: '#FFFFFF',
+              backgroundColor: '#FFFFFF',
+              border: '1px solid #CFE3D5',
+              color: '#1D3125',
               fontWeight: '800',
               fontSize: '0.92rem',
-              boxShadow: '0 10px 24px -10px rgba(75, 125, 94, 0.5)',
+              boxShadow: '0 10px 24px -10px rgba(75, 125, 94, 0.35)',
             }}
           >
-            MedLens Engine
+            <MedLensMark size={24} />
+            <span>MedLens Engine</span>
           </div>
           <span>↓</span>
         </div>

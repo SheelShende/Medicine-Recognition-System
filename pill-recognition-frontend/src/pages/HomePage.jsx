@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import MedLensFlowDiagram from './MedLensFlowDiagram';
+import MedLensLogo, { MedLensMark } from '../../components/MedLensLogo';
 
 const WORKFLOW_STEPS = [
   {
@@ -253,6 +254,7 @@ export default function HomePage({ onNavigate }) {
   const [activeStep, setActiveStep] = useState(0);
   const [openFaqIdx, setOpenFaqIdx] = useState(0);
   const [activeTrustIdx, setActiveTrustIdx] = useState(null);
+
   const [juggleRef, juggleVisible] = useScrollReveal(0.16);
   const [workflowRef, workflowVisible] = useScrollReveal(0.12);
   const [guideRef, guideVisible] = useScrollReveal(0.12);
@@ -605,12 +607,15 @@ export default function HomePage({ onNavigate }) {
         </div>
       </section>
 
-      {/* EVERYTHING YOU ARE JUGGLING TODAY (Slow Leftward Queue) */}
+      {/* 1. EVERYTHING YOU ARE JUGGLING TODAY (Unblur Rise + Curtain Expand) */}
       <section
-   ref={juggleRef}
-   className={`ml-juggle-section ${juggleVisible ? 'is-visible' : ''}`}
- >
-        <div style={{ maxWidth: '660px', margin: '0 auto 2rem auto', padding: '0 1rem' }}>
+        ref={juggleRef}
+        className={`ml-juggle-section ${juggleVisible ? 'is-visible' : ''}`}
+      >
+        <div
+          className="ml-sr-blur"
+          style={{ maxWidth: '660px', margin: '0 auto 2rem auto', padding: '0 1rem' }}
+        >
           <h2
             style={{
               margin: '0 0 0.65rem 0',
@@ -654,19 +659,23 @@ export default function HomePage({ onNavigate }) {
         </div>
       </section>
 
-      {/* ANIMATED USP FLOWING DATA PULSES DIAGRAM */}
+      {/* 2. ANIMATED USP FLOWING DATA PULSES DIAGRAM (3D Perspective Depth Rise) */}
       <MedLensFlowDiagram onNavigate={onNavigate} />
 
-      {/* EDITORIAL 5-STEP END-TO-END WORKFLOW */}
+      {/* 3. EDITORIAL 5-STEP END-TO-END WORKFLOW (Cascade Drop-In + Elevated Stage Lift) */}
       <section
+        ref={workflowRef}
         id="how-medlens-works"
+        className={workflowVisible ? 'is-visible' : ''}
         style={{
           scrollMarginTop: '96px',
           padding: '1rem 0.5rem',
         }}
       >
         <div
+          className="ml-sr-drop"
           style={{
+            '--stagger': '0s',
             display: 'inline-flex',
             alignItems: 'center',
             gap: '0.5rem',
@@ -698,7 +707,7 @@ export default function HomePage({ onNavigate }) {
           <span>One pill, end to end</span>
         </div>
 
-        <div className="ml-workflow-header">
+        <div className="ml-workflow-header ml-sr-drop" style={{ '--stagger': '0.08s' }}>
           <h2
             style={{
               margin: 0,
@@ -744,7 +753,8 @@ export default function HomePage({ onNavigate }) {
               <button
                 key={step.num}
                 type="button"
-                className="ml-workflow-step"
+                className="ml-workflow-step ml-sr-drop"
+                style={{ '--stagger': `${0.12 + index * 0.08}s` }}
                 onClick={() => setActiveStep(index)}
                 aria-pressed={isActive}
               >
@@ -798,6 +808,7 @@ export default function HomePage({ onNavigate }) {
         </div>
 
         <div
+          className="ml-sr-lift"
           style={{
             maxWidth: '940px',
             margin: '0 auto',
@@ -888,9 +899,21 @@ export default function HomePage({ onNavigate }) {
         </div>
       </section>
 
-      {/* HOW TO USE MEDLENS (Sleek Algorithm Steps with Cursor Metallic Gold Glow) */}
-      <section style={{ padding: '0.5rem 0.5rem 0 0.5rem' }}>
-        <div style={{ textAlign: 'center', maxWidth: '640px', margin: '0 auto 2.5rem auto' }}>
+      {/* 4. HOW TO USE MEDLENS (Slide Out From Left + Cursor Metallic Gold Glow) */}
+      <section
+        ref={guideRef}
+        className={guideVisible ? 'is-visible' : ''}
+        style={{ padding: '0.5rem 0.5rem 0 0.5rem' }}
+      >
+        <div
+          className="ml-sr-from-left"
+          style={{
+            '--stagger': '0s',
+            textAlign: 'center',
+            maxWidth: '640px',
+            margin: '0 auto 2.5rem auto',
+          }}
+        >
           <div
             style={{
               display: 'inline-flex',
@@ -957,9 +980,13 @@ export default function HomePage({ onNavigate }) {
         </div>
       </section>
 
-      {/* PRIVACY, ARCHITECTURE & TRUST STRIP (Badges Only -> Circular Pop-Out) */}
-      <section style={{ padding: '0.5rem 0.5rem 0 0.5rem', textAlign: 'center' }}>
-        <div style={{ marginBottom: '1.35rem' }}>
+      {/* 5. PRIVACY, ARCHITECTURE & TRUST STRIP (Buoyant Bubble Spring Pop-In) */}
+      <section
+        ref={trustRef}
+        className={trustVisible ? 'is-visible' : ''}
+        style={{ padding: '0.5rem 0.5rem 0 0.5rem', textAlign: 'center' }}
+      >
+        <div className="ml-sr-blur" style={{ marginBottom: '1.35rem' }}>
           <span
             style={{
               fontSize: '0.76rem',
@@ -989,7 +1016,8 @@ export default function HomePage({ onNavigate }) {
             return (
               <div
                 key={pillar.title}
-                className={`ml-trust-node ${isOpen ? 'active' : ''}`}
+                className={`ml-trust-node ml-sr-bubble-pop ${isOpen ? 'active' : ''}`}
+                style={{ '--stagger': `${0.08 + idx * 0.13}s` }}
                 onMouseLeave={() => setActiveTrustIdx(null)}
               >
                 <div className="ml-circle-orb" role="tooltip">
@@ -1078,10 +1106,15 @@ export default function HomePage({ onNavigate }) {
         </div>
       </section>
 
-      {/* EDITORIAL FAQ ACCORDION */}
-      <section id="faq-section" style={{ padding: '0.5rem 0.5rem 0 0.5rem', scrollMarginTop: '96px' }}>
+      {/* 6. EDITORIAL FAQ ACCORDION (Opposing Left Header + Staggered Right Questions) */}
+      <section
+        ref={faqRef}
+        id="faq-section"
+        className={faqVisible ? 'is-visible' : ''}
+        style={{ padding: '0.5rem 0.5rem 0 0.5rem', scrollMarginTop: '96px' }}
+      >
         <div className="ml-faq-layout">
-          <div className="ml-faq-sticky">
+          <div className="ml-faq-sticky ml-sr-from-left" style={{ '--stagger': '0s' }}>
             <div
               style={{
                 display: 'inline-flex',
@@ -1169,7 +1202,11 @@ export default function HomePage({ onNavigate }) {
             {FAQ_ITEMS.map((item, idx) => {
               const isOpen = openFaqIdx === idx;
               return (
-                <div key={item.q} className={`ml-faq-item ${isOpen ? 'open' : ''}`}>
+                <div
+                  key={item.q}
+                  className={`ml-faq-item ml-sr-from-right ${isOpen ? 'open' : ''}`}
+                  style={{ '--stagger': `${0.06 + idx * 0.08}s` }}
+                >
                   <button
                     type="button"
                     className="ml-faq-trigger"
@@ -1194,8 +1231,10 @@ export default function HomePage({ onNavigate }) {
         </div>
       </section>
 
-      {/* BOTTOM LIGHT-GREEN CTA BANNER */}
+      {/* 7. BOTTOM LIGHT-GREEN CTA BANNER (Horizon Iris Clip-Path Expand) */}
       <section
+        ref={ctaRef}
+        className={`ml-sr-horizon ${ctaVisible ? 'is-visible' : ''}`}
         style={{
           background: 'linear-gradient(135deg, #568B6A 0%, #6FA482 100%)',
           color: '#FFFFFF',
@@ -1262,10 +1301,10 @@ export default function HomePage({ onNavigate }) {
         </div>
       </section>
 
-      {/* MULTI-COLUMN ABOUT & DIRECTORY FOOTER */}
-      <footer className="ml-footer">
+      {/* 8. MULTI-COLUMN ABOUT & DIRECTORY FOOTER (Gentle Staggered Rise) */}
+      <footer ref={footerRef} className={`ml-footer ${footerVisible ? 'is-visible' : ''}`}>
         <div className="ml-footer-main">
-          <div className="ml-footer-brand">
+          <div className="ml-footer-brand ml-sr-footer-rise" style={{ '--stagger': '0s' }}>
             <button
               type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
@@ -1275,29 +1314,10 @@ export default function HomePage({ onNavigate }) {
                 padding: 0,
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '0.6rem',
                 cursor: 'pointer',
               }}
             >
-              <div
-                style={{
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '9px',
-                  background: 'linear-gradient(135deg, #528867 0%, #71A885 100%)',
-                  color: '#FFFFFF',
-                  fontWeight: '800',
-                  fontSize: '1.05rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                M
-              </div>
-              <span style={{ fontSize: '1.15rem', fontWeight: '800', color: '#1D3125', letterSpacing: '-0.02em' }}>
-                MedLens
-              </span>
+              <MedLensLogo size={34} />
             </button>
 
             <p style={{ margin: 0, fontSize: '0.82rem', lineHeight: '1.62', color: '#63786B' }}>
@@ -1409,7 +1429,7 @@ export default function HomePage({ onNavigate }) {
             </button>
           </div>
 
-          <div className="ml-footer-columns">
+          <div className="ml-footer-columns ml-sr-footer-rise" style={{ '--stagger': '0.12s' }}>
             <div className="ml-footer-col">
               <h4 className="ml-footer-col-title">Workspace</h4>
               <button type="button" className="ml-footer-link" onClick={() => onNavigate('scanner')}>
@@ -1603,19 +1623,17 @@ export default function HomePage({ onNavigate }) {
         >
           <div
             style={{
-              width: '38px',
-              height: '38px',
+              width: '40px',
+              height: '40px',
               borderRadius: '11px',
               backgroundColor: '#E9F3EC',
-              color: '#4B7D5E',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: '1.15rem',
               flexShrink: 0,
             }}
           >
-            💊
+            <MedLensMark size={28} />
           </div>
 
           <div style={{ flex: 1, textAlign: 'left' }}>
@@ -1933,7 +1951,7 @@ function AlgorithmStepRow({ item, index }) {
     <div
       className="ml-algo-step"
       onMouseMove={handleMouseMove}
-      style={{ animationDelay: `${index * 0.06}s` }}
+      style={{ '--stagger': `${0.08 + index * 0.09}s` }}
     >
       <div className="ml-algo-glow" />
       <div className="ml-algo-border" />

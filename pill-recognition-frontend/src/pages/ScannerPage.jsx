@@ -1,5 +1,16 @@
 import { useState, useRef } from 'react';
 
+const QUICK_SAMPLES = [
+  'Ibuprofen',
+  'Amoxicillin',
+  'Cetirizine',
+  'Paracetamol',
+  'Metformin',
+  'Atorvastatin',
+];
+
+const COMMON_INTERACTIONS = ['Aspirin', 'Alcohol', 'Warfarin', 'Omeprazole'];
+
 export default function ScannerPage({
   selectedFile,
   previewUrl,
@@ -13,346 +24,581 @@ export default function ScannerPage({
   onTriggerInteraction,
   chatboxElement,
 }) {
-  const [manualQuery, setManualQuery] = useState('');
-  const [drugB, setDrugB] = useState('');
+  const [manualInput, setManualInput] = useState('');
+  const [interactionInput, setInteractionInput] = useState('');
+  const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef(null);
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer?.files?.[0];
+    if (file && file.type.startsWith('image/')) {
+      onFileChange({ target: { files: [file] } });
+    }
+  };
 
   const handleManualSubmit = (e) => {
     e.preventDefault();
-    const cleaned = manualQuery.trim();
-    if (!cleaned) return;
-    onManualDrugSelect(cleaned);
-    setManualQuery('');
+    const trimmed = manualInput.trim();
+    if (!trimmed) return;
+    onManualDrugSelect(trimmed);
+    setManualInput('');
   };
 
-  const handleInteractionSubmit = () => {
-    if (!drugB.trim() || !identifiedDrug) return;
-    onTriggerInteraction(drugB.trim());
-    setDrugB('');
+  const handleInteractionSubmit = (e) => {
+    e.preventDefault();
+    const trimmed = interactionInput.trim();
+    if (!trimmed) return;
+    onTriggerInteraction(trimmed);
+    setInteractionInput('');
   };
+
+  const handleCardMouseMove = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+  };
+
+  const hasValidDrug =
+    identifiedDrug && identifiedDrug.trim().toLowerCase() !== 'unknown';
+
+  const interactionPresets = COMMON_INTERACTIONS.filter(
+    (item) => item.toLowerCase() !== (identifiedDrug || '').toLowerCase()
+  );
 
   return (
-    <div style={{ animation: 'pageFade 0.3s ease-out', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-      {/* PAGE HEADER + MANUAL LOOKUP */}
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: '1rem',
-        }}
-      >
-        <div>
-          <h1 style={{ margin: '0 0 0.25rem 0', fontSize: '1.65rem', fontWeight: '800', color: '#1F2D24' }}>
-            Scanner & Medical Assistant
-          </h1>
-          <p style={{ margin: 0, fontSize: '0.92rem', color: '#56655B' }}>
-            Upload a medication photo or look up a drug manually to chat with FDA-grounded context.
-          </p>
-        </div>
-
-        <form
-          onSubmit={handleManualSubmit}
+    <div className="ml-scan-page">
+      {/* COMPACT BOTANICAL HEADER STRIP */}
+      <section className="ml-scan-banner">
+        <div className="ml-hero-dots" />
+        <div
           style={{
+            position: 'relative',
+            zIndex: 2,
             display: 'flex',
+            flexWrap: 'wrap',
             alignItems: 'center',
-            backgroundColor: '#FCFDF9',
-            border: '1px solid #C8D0BE',
-            borderRadius: '9999px',
-            padding: '0.35rem 0.35rem 0.35rem 1.1rem',
-            width: '100%',
-            maxWidth: '340px',
+            justifyContent: 'space-between',
+            gap: '1rem 2rem',
           }}
         >
-          <input
-            type="text"
-            value={manualQuery}
-            onChange={(e) => setManualQuery(e.target.value)}
-            placeholder="Load drug by name (e.g., Metformin)..."
-            style={{
-              flex: 1,
-              border: 'none',
-              background: 'transparent',
-              outline: 'none',
-              color: '#1F2D24',
-              fontSize: '0.88rem',
-            }}
-          />
-          <button
-            type="submit"
-            disabled={!manualQuery.trim()}
-            style={{
-              padding: '0.45rem 0.95rem',
-              borderRadius: '9999px',
-              border: 'none',
-              backgroundColor: manualQuery.trim() ? '#3A5445' : '#E2E6DC',
-              color: manualQuery.trim() ? '#FCFDF9' : '#8B988F',
-              fontSize: '0.8rem',
-              fontWeight: '600',
-              cursor: manualQuery.trim() ? 'pointer' : 'not-allowed',
-            }}
-          >
-            Load
-          </button>
-        </form>
-      </div>
-
-      {/* CLEAN 2-COLUMN SCANNER + CHAT WORKSPACE */}
-      <div className="sagerx-scanner-grid">
-        {/* LEFT COLUMN: SCANNER + COMPACT INTERACTION CHECK */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem' }}>
-          {/* SCANNER CARD */}
-          <div
-            style={{
-              backgroundColor: '#FCFDF9',
-              border: '1px solid #DCE1D5',
-              borderRadius: '24px',
-              padding: '1.75rem',
-              boxShadow: '0 10px 30px -12px rgba(31, 45, 36, 0.08)',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.1rem' }}>
-              <h2 style={{ margin: 0, fontSize: '1.15rem', fontWeight: '700', color: '#2D4337' }}>
-                Upload Medication Image
-              </h2>
-              <span style={{ fontSize: '0.78rem', color: '#69776D' }}>PNG, JPG • Auto-compressed</span>
-            </div>
-
-            {/* Viewfinder Dropzone */}
+          <div>
             <div
-              onClick={() => fileInputRef.current?.click()}
               style={{
-                position: 'relative',
-                width: '100%',
-                height: '240px',
-                borderRadius: '18px',
-                border: '1.5px dashed #BFC8B4',
-                backgroundColor: '#EEF0E8',
-                display: 'flex',
+                display: 'inline-flex',
                 alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                overflow: 'hidden',
-                marginBottom: '1.35rem',
+                gap: '0.45rem',
+                padding: '0.26rem 0.78rem',
+                borderRadius: '9999px',
+                backgroundColor: 'rgba(255, 255, 255, 0.16)',
+                border: '1px solid rgba(255, 255, 255, 0.25)',
+                fontSize: '0.72rem',
+                fontWeight: '700',
+                marginBottom: '0.6rem',
               }}
             >
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={onFileChange}
-                style={{ display: 'none' }}
+              <span
+                className="ml-pulse-dot"
+                style={{
+                  width: '6px',
+                  height: '6px',
+                  borderRadius: '50%',
+                  backgroundColor: '#EEF8F1',
+                }}
               />
-
-              <ReticleCorner pos="topLeft" />
-              <ReticleCorner pos="topRight" />
-              <ReticleCorner pos="bottomLeft" />
-              <ReticleCorner pos="bottomRight" />
-
-              {previewUrl ? (
-                <>
-                  <img
-                    src={previewUrl}
-                    alt="Medication Preview"
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      maxHeight: '210px',
-                      objectFit: 'contain',
-                      padding: '0.85rem',
-                      opacity: isScanning ? 0.6 : 1,
-                    }}
-                  />
-                  {isScanning && <div className="scanner-laser" />}
-                </>
-              ) : (
-                <div style={{ textAlign: 'center', color: '#56655B', padding: '1.5rem' }}>
-                  <div
-                    style={{
-                      width: '52px',
-                      height: '52px',
-                      borderRadius: '16px',
-                      backgroundColor: '#FCFDF9',
-                      border: '1px solid #DCE1D5',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      margin: '0 auto 0.85rem auto',
-                      fontSize: '1.5rem',
-                    }}
-                  >
-                    📸
-                  </div>
-                  <div style={{ fontWeight: '600', color: '#1F2D24', fontSize: '0.96rem' }}>
-                    Click to select pill or blister pack
-                  </div>
-                  <div style={{ fontSize: '0.82rem', color: '#69776D', marginTop: '0.3rem' }}>
-                    Keep imprint text clearly lit and centered
-                  </div>
-                </div>
-              )}
+              <span>Vision Scanner + openFDA Medical RAG</span>
             </div>
 
-            {/* Identified Drug Pill + Save Toggle */}
+            <h1
+              style={{
+                margin: 0,
+                fontSize: 'clamp(1.65rem, 3vw, 2.3rem)',
+                fontWeight: '800',
+                lineHeight: '1.12',
+                letterSpacing: '-0.03em',
+                color: '#FFFFFF',
+              }}
+            >
+              Identify &amp; verify in{' '}
+              <span
+                className="ml-serif-italic"
+                style={{ fontSize: '1.15em', fontWeight: '400', color: '#EEF8F1' }}
+              >
+                seconds.
+              </span>
+            </h1>
+          </div>
+
+          <p
+            style={{
+              margin: 0,
+              maxWidth: '430px',
+              fontSize: '0.88rem',
+              lineHeight: '1.58',
+              color: 'rgba(255, 255, 255, 0.88)',
+            }}
+          >
+            Snap a loose tablet, blister strip, or bottle—or search any medication by name to
+            ground your AI assistant in official FDA label records.
+          </p>
+        </div>
+      </section>
+
+      {/* MAIN TWO-COLUMN WORKSPACE */}
+      <div className="sagerx-scanner-grid">
+        {/* LEFT COLUMN: VIEWFINDER + MANUAL LOOKUP + ACTIVE DRUG CARD */}
+        <div className="ml-scan-col-left">
+          {/* 1. PILL VIEWFINDER & UPLOAD CARD */}
+          <div className="ml-scan-card">
             <div
               style={{
                 display: 'flex',
-                flexWrap: 'wrap',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                gap: '0.75rem',
-                marginBottom: '1.25rem',
-                padding: '0.8rem 1rem',
-                borderRadius: '16px',
-                backgroundColor: '#F4F5F0',
-                border: '1px solid #E4E8DD',
+                marginBottom: '1rem',
               }}
             >
               <div>
-                <div style={{ fontSize: '0.73rem', color: '#69776D', fontWeight: '600', textTransform: 'uppercase' }}>
-                  Active Medical Profile
-                </div>
-                <div style={{ fontSize: '1.08rem', fontWeight: '800', color: '#2D4337', marginTop: '0.15rem' }}>
-                  {identifiedDrug ? `✓ ${identifiedDrug}` : 'None selected'}
-                </div>
+                <h2
+                  style={{
+                    margin: 0,
+                    fontSize: '1.05rem',
+                    fontWeight: '800',
+                    color: '#1D3125',
+                  }}
+                >
+                  Optical Pill Viewfinder
+                </h2>
+                <p style={{ margin: '0.18rem 0 0 0', fontSize: '0.8rem', color: '#566B5E' }}>
+                  Auto-compressed in your browser before vision analysis
+                </p>
               </div>
 
-              {identifiedDrug && identifiedDrug.toLowerCase() !== 'unknown' && (
+              {previewUrl && !isScanning && (
                 <button
                   type="button"
-                  onClick={onToggleCabinet}
+                  onClick={() => fileInputRef.current?.click()}
                   style={{
-                    padding: '0.45rem 0.95rem',
+                    background: 'none',
+                    border: '1px solid #CFE3D5',
                     borderRadius: '9999px',
-                    border: '1px solid #C8D0BE',
-                    backgroundColor: isInCabinet ? '#E6EFE8' : '#FCFDF9',
-                    color: '#2D4337',
-                    fontSize: '0.8rem',
-                    fontWeight: '600',
+                    padding: '0.3rem 0.75rem',
+                    fontSize: '0.75rem',
+                    fontWeight: '700',
+                    color: '#4B7D5E',
                     cursor: 'pointer',
                   }}
                 >
-                  {isInCabinet ? '🔖 View in Cabinet' : '+ Add to Cabinet'}
+                  Replace photo
                 </button>
               )}
             </div>
 
-            {/* Dual Action Buttons */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                style={{
-                  padding: '0.88rem 1rem',
-                  borderRadius: '9999px',
-                  border: '1.5px dashed #A8B49E',
-                  backgroundColor: '#F4F5F0',
-                  color: '#1F2D24',
-                  fontWeight: '600',
-                  fontSize: '0.92rem',
-                  cursor: 'pointer',
-                }}
-              >
-                ↑ Choose Photo
-              </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={onFileChange}
+              style={{ display: 'none' }}
+            />
 
-              <button
-                type="button"
-                onClick={onScan}
-                disabled={!selectedFile || isScanning}
+            {/* Interactive Dropzone */}
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => !isScanning && fileInputRef.current?.click()}
+              onKeyDown={(e) => {
+                if ((e.key === 'Enter' || e.key === ' ') && !isScanning) {
+                  fileInputRef.current?.click();
+                }
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDragging(true);
+              }}
+              onDragLeave={() => setIsDragging(false)}
+              onDrop={handleDrop}
+              className={`ml-dropzone ${isDragging ? 'dragging' : ''} ${
+                isScanning ? 'scanning' : ''
+              }`}
+            >
+              {/* Viewfinder Corner Reticles */}
+              <span className="ml-reticle-corner ml-reticle-tl" />
+              <span className="ml-reticle-corner ml-reticle-tr" />
+              <span className="ml-reticle-corner ml-reticle-bl" />
+              <span className="ml-reticle-corner ml-reticle-br" />
+
+              {/* Sweeping Laser & Status Overlay When Scanning */}
+              {isScanning && (
+                <>
+                  <div className="scanner-laser" />
+                  <div className="ml-scan-overlay">
+                    <span
+                      style={{
+                        padding: '0.35rem 0.9rem',
+                        borderRadius: '9999px',
+                        backgroundColor: '#FFFFFF',
+                        border: '1px solid #CFE3D5',
+                        color: '#2F523D',
+                        fontSize: '0.8rem',
+                        fontWeight: '800',
+                        boxShadow: '0 8px 20px -8px rgba(29, 49, 37, 0.25)',
+                      }}
+                    >
+                      Analyzing imprint &amp; querying openFDA...
+                    </span>
+                  </div>
+                </>
+              )}
+
+              {previewUrl ? (
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: '0.75rem',
+                    width: '100%',
+                  }}
+                >
+                  <img
+                    src={previewUrl}
+                    alt="Selected medication preview"
+                    style={{
+                      maxHeight: '195px',
+                      maxWidth: '100%',
+                      borderRadius: '12px',
+                      objectFit: 'contain',
+                      boxShadow: '0 8px 20px -10px rgba(29, 49, 37, 0.22)',
+                    }}
+                  />
+                  {selectedFile && (
+                    <span
+                      style={{
+                        fontSize: '0.74rem',
+                        fontWeight: '600',
+                        color: '#4B7D5E',
+                        backgroundColor: '#FFFFFF',
+                        border: '1px solid #D5E6DB',
+                        padding: '0.22rem 0.7rem',
+                        borderRadius: '9999px',
+                      }}
+                    >
+                      {selectedFile.name} • {(selectedFile.size / 1024).toFixed(0)} KB
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: '0.55rem',
+                  }}
+                >
+                  <div
+                    style={{
+                      width: '50px',
+                      height: '50px',
+                      borderRadius: '15px',
+                      backgroundColor: '#FFFFFF',
+                      border: '1px solid #D3E6D9',
+                      color: '#4B7D5E',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      boxShadow: '0 6px 16px -10px rgba(29, 49, 37, 0.2)',
+                    }}
+                  >
+                    <svg
+                      width="22"
+                      height="22"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                      <circle cx="12" cy="13" r="4" />
+                    </svg>
+                  </div>
+
+                  <div style={{ fontSize: '0.9rem', fontWeight: '700', color: '#1D3125' }}>
+                    Drop a pill photo here or click to browse
+                  </div>
+                  <div style={{ fontSize: '0.78rem', color: '#63786B', maxWidth: '290px' }}>
+                    Works best with clear lighting on tablet imprints, blister foil, or bottle labels
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Primary Scan Button */}
+            <button
+              type="button"
+              onClick={onScan}
+              disabled={!selectedFile || isScanning}
+              className="ml-btn-sage"
+              style={{ width: '100%', marginTop: '1.05rem' }}
+            >
+              <span>{isScanning ? 'Scanning Medication...' : 'Scan & Identify Medication'}</span>
+              {!isScanning && <span className="ml-arrow">→</span>}
+            </button>
+
+            {/* Divider + Direct Name Lookup */}
+            <div
+              style={{
+                marginTop: '1.35rem',
+                paddingTop: '1.2rem',
+                borderTop: '1px solid #E5F0E9',
+              }}
+            >
+              <div
                 style={{
-                  padding: '0.88rem 1rem',
-                  borderRadius: '9999px',
-                  border: 'none',
-                  background:
-                    !selectedFile || isScanning
-                      ? '#D8DDD1'
-                      : 'linear-gradient(135deg, #2D4337 0%, #3A5445 100%)',
-                  color: !selectedFile || isScanning ? '#7B877E' : '#FCFDF9',
-                  fontWeight: '600',
-                  fontSize: '0.92rem',
-                  cursor: !selectedFile || isScanning ? 'not-allowed' : 'pointer',
-                  boxShadow:
-                    !selectedFile || isScanning ? 'none' : '0 6px 16px -4px rgba(45, 67, 55, 0.35)',
+                  fontSize: '0.74rem',
+                  fontWeight: '800',
+                  letterSpacing: '0.05em',
+                  textTransform: 'uppercase',
+                  color: '#5E7467',
+                  marginBottom: '0.55rem',
                 }}
               >
-                {isScanning ? 'Scanning...' : 'Scan Medication'}
-              </button>
+                Or look up directly by name
+              </div>
+
+              <form onSubmit={handleManualSubmit} style={{ display: 'flex', gap: '0.5rem' }}>
+                <input
+                  type="text"
+                  value={manualInput}
+                  onChange={(e) => setManualInput(e.target.value)}
+                  placeholder="e.g., Ibuprofen, Amoxicillin..."
+                  style={{
+                    flex: 1,
+                    padding: '0.62rem 0.95rem',
+                    borderRadius: '12px',
+                    border: '1px solid #CFE3D5',
+                    backgroundColor: '#F8FCF9',
+                    color: '#1D3125',
+                    fontFamily: 'inherit',
+                    fontSize: '0.85rem',
+                    outline: 'none',
+                  }}
+                />
+                <button
+                  type="submit"
+                  style={{
+                    padding: '0.62rem 1.05rem',
+                    borderRadius: '12px',
+                    border: '1px solid #CFE3D5',
+                    backgroundColor: '#EBF5EE',
+                    color: '#2F523D',
+                    fontFamily: 'inherit',
+                    fontSize: '0.83rem',
+                    fontWeight: '700',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Load
+                </button>
+              </form>
+
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: '0.42rem',
+                  marginTop: '0.7rem',
+                }}
+              >
+                {QUICK_SAMPLES.map((sample) => {
+                  const isCurrent =
+                    (identifiedDrug || '').toLowerCase() === sample.toLowerCase();
+                  return (
+                    <button
+                      key={sample}
+                      type="button"
+                      onClick={() => onManualDrugSelect(sample)}
+                      className={`ml-scan-chip ${isCurrent ? 'active' : ''}`}
+                    >
+                      {sample}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
-          {/* COMPACT INTERACTION CHECK CARD */}
-          <div
-            style={{
-              backgroundColor: '#FCFDF9',
-              border: '1px solid #DCE1D5',
-              borderRadius: '22px',
-              padding: '1.35rem 1.5rem',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-              <h3 style={{ margin: 0, fontSize: '0.98rem', fontWeight: '700', color: '#1F2D24' }}>
-                Quick Interaction Check
-              </h3>
-              <span style={{ fontSize: '0.74rem', color: '#7D5A2A', backgroundColor: '#F4EFE3', padding: '0.2rem 0.65rem', borderRadius: '9999px', fontWeight: '600' }}>
-                With {identifiedDrug || 'Active Drug'}
-              </span>
-            </div>
+          {/* 2. ACTIVE MEDICATION & INTERACTION CHECK CARD (Metallic Gold Hover Glow) */}
+          <div className="ml-detected-card" onMouseMove={handleCardMouseMove}>
+            <div className="ml-detected-glow" />
+            <div className="ml-detected-border" />
 
-            <div style={{ display: 'flex', gap: '0.6rem' }}>
-              <input
-                type="text"
-                value={drugB}
-                onChange={(e) => setDrugB(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleInteractionSubmit()}
-                placeholder="Compare with another drug (e.g., Aspirin)..."
+            <div style={{ position: 'relative', zIndex: 3 }}>
+              <div
                 style={{
-                  flex: 1,
-                  padding: '0.65rem 0.95rem',
-                  borderRadius: '12px',
-                  border: '1px solid #C8D0BE',
-                  backgroundColor: '#F4F5F0',
-                  color: '#1F2D24',
-                  fontSize: '0.88rem',
-                  outline: 'none',
-                }}
-              />
-              <button
-                type="button"
-                onClick={handleInteractionSubmit}
-                disabled={!drugB.trim() || !identifiedDrug}
-                style={{
-                  padding: '0.65rem 1.15rem',
-                  borderRadius: '12px',
-                  border: 'none',
-                  backgroundColor: !drugB.trim() || !identifiedDrug ? '#D8DDD1' : '#3A5445',
-                  color: !drugB.trim() || !identifiedDrug ? '#7B877E' : '#FCFDF9',
-                  fontWeight: '600',
-                  fontSize: '0.85rem',
-                  cursor: !drugB.trim() || !identifiedDrug ? 'not-allowed' : 'pointer',
-                  whiteSpace: 'nowrap',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.75rem',
+                  marginBottom: '0.65rem',
                 }}
               >
-                Check
-              </button>
+                <span
+                  style={{
+                    fontSize: '0.7rem',
+                    fontWeight: '800',
+                    letterSpacing: '0.07em',
+                    textTransform: 'uppercase',
+                    color: '#4B7D5E',
+                  }}
+                >
+                  Active Medication Context
+                </span>
+
+                <span
+                  style={{
+                    fontSize: '0.68rem',
+                    fontWeight: '800',
+                    color: hasValidDrug ? '#3F6E51' : '#8C6719',
+                    backgroundColor: hasValidDrug ? '#E7F3EB' : '#FCF8EC',
+                    border: hasValidDrug ? '1px solid #C5DFCD' : '1px solid #EBD9A6',
+                    padding: '0.2rem 0.62rem',
+                    borderRadius: '9999px',
+                  }}
+                >
+                  {hasValidDrug ? '✓ openFDA Grounded' : 'Awaiting Scan'}
+                </span>
+              </div>
+
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.85rem',
+                  marginBottom: '1.15rem',
+                }}
+              >
+                <h3
+                  style={{
+                    margin: 0,
+                    fontSize: '1.45rem',
+                    fontWeight: '800',
+                    color: '#1D3125',
+                    letterSpacing: '-0.02em',
+                  }}
+                >
+                  {identifiedDrug || 'No medication selected'}
+                </h3>
+
+                {hasValidDrug && (
+                  <button
+                    type="button"
+                    onClick={onToggleCabinet}
+                    style={{
+                      padding: '0.52rem 1rem',
+                      borderRadius: '9999px',
+                      border: isInCabinet ? '1px solid #CFE3D5' : 'none',
+                      backgroundColor: isInCabinet ? '#EBF5EE' : '#5A916F',
+                      color: isInCabinet ? '#3F6E51' : '#FFFFFF',
+                      fontFamily: 'inherit',
+                      fontSize: '0.8rem',
+                      fontWeight: '700',
+                      cursor: 'pointer',
+                      boxShadow: isInCabinet
+                        ? 'none'
+                        : '0 8px 18px -8px rgba(75, 125, 94, 0.5)',
+                    }}
+                  >
+                    {isInCabinet ? '✓ In Medicine Cabinet' : '+ Add to Cabinet'}
+                  </button>
+                )}
+              </div>
+
+              {/* Quick Co-Medication Interaction Check */}
+              {hasValidDrug && (
+                <div
+                  style={{
+                    paddingTop: '1rem',
+                    borderTop: '1px solid #E3EFE7',
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: '0.75rem',
+                      fontWeight: '700',
+                      color: '#465D4F',
+                      marginBottom: '0.5rem',
+                    }}
+                  >
+                    Check interaction with another substance:
+                  </div>
+
+                  <form
+                    onSubmit={handleInteractionSubmit}
+                    style={{ display: 'flex', gap: '0.45rem', marginBottom: '0.6rem' }}
+                  >
+                    <input
+                      type="text"
+                      value={interactionInput}
+                      onChange={(e) => setInteractionInput(e.target.value)}
+                      placeholder={`Combine ${identifiedDrug} with...`}
+                      style={{
+                        flex: 1,
+                        padding: '0.55rem 0.85rem',
+                        borderRadius: '11px',
+                        border: '1px solid #D3E6D9',
+                        backgroundColor: '#FFFFFF',
+                        color: '#1D3125',
+                        fontFamily: 'inherit',
+                        fontSize: '0.82rem',
+                        outline: 'none',
+                      }}
+                    />
+                    <button
+                      type="submit"
+                      style={{
+                        padding: '0.55rem 0.95rem',
+                        borderRadius: '11px',
+                        border: '1px solid #CFE3D5',
+                        backgroundColor: '#F2F8F4',
+                        color: '#2F523D',
+                        fontFamily: 'inherit',
+                        fontSize: '0.8rem',
+                        fontWeight: '700',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Check →
+                    </button>
+                  </form>
+
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+                    {interactionPresets.map((substance) => (
+                      <button
+                        key={substance}
+                        type="button"
+                        onClick={() => onTriggerInteraction(substance)}
+                        className="ml-scan-chip"
+                      >
+                        + {substance}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
 
-        {/* RIGHT COLUMN: MEDICAL CHATBOT */}
-        <div>{chatboxElement}</div>
+        {/* RIGHT COLUMN: CITED MEDICAL RAG CHATBOX */}
+        <div className="ml-scan-col-right">{chatboxElement}</div>
       </div>
     </div>
   );
-}
-
-function ReticleCorner({ pos }) {
-  const styles = {
-    topLeft: { top: '14px', left: '14px', borderTop: '2px solid #96A38E', borderLeft: '2px solid #96A38E' },
-    topRight: { top: '14px', right: '14px', borderTop: '2px solid #96A38E', borderRight: '2px solid #96A38E' },
-    bottomLeft: { bottom: '14px', left: '14px', borderBottom: '2px solid #96A38E', borderLeft: '2px solid #96A38E' },
-    bottomRight: { bottom: '14px', right: '14px', borderBottom: '2px solid #96A38E', borderRight: '2px solid #96A38E' },
-  };
-  return <div style={{ position: 'absolute', width: '22px', height: '22px', pointerEvents: 'none', ...styles[pos] }} />;
 }

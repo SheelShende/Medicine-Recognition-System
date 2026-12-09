@@ -210,7 +210,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Can I look up a medication if I only know its name and have no photo?',
-    a: 'Yes. Inside Scanner & Chat—or via the quick drug lookup bar in the top navigation once signed in—you can enter any generic or brand medication name directly to load its openFDA context and start an AI chat thread without uploading an image.',
+    a: 'Yes. Inside Scanner & Chat, you can enter any generic or brand medication name directly to load its openFDA context and start an AI chat thread without uploading an image.',
   },
   {
     q: 'How does MedLens separate official FDA data from general AI answers?',

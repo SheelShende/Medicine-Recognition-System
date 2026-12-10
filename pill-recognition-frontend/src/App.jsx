@@ -29,7 +29,6 @@ function formatRelativeTime(isoString) {
 
 export default function App() {
   const [activePage, setActivePage] = useState('home');
-  const [topSearch, setTopSearch] = useState('');
 
   // Auth State
   const [user, setUser] = useState(null);
@@ -249,23 +248,6 @@ export default function App() {
       return;
     }
     setIdentifiedDrug(drugName);
-    navigateTo('scanner');
-  };
-
-  const handleTopSearchSubmit = (e) => {
-    e.preventDefault();
-    const cleaned = topSearch.trim();
-    if (!cleaned) return;
-
-    if (!user) {
-      setAuthNotice(`Sign in to look up "${cleaned}" and open AI Medical Chat.`);
-      setActivePage('auth');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-
-    handleManualDrugSelect(cleaned);
-    setTopSearch('');
     navigateTo('scanner');
   };
 
@@ -500,42 +482,8 @@ export default function App() {
             />
           </nav>
 
-          {/* Right Pill Group: Subpage Search + Auth / CTA */}
+          {/* Right Pill Group: Auth / CTA */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-            {user && effectivePage !== 'home' && effectivePage !== 'auth' && (
-              <form
-                onSubmit={handleTopSearchSubmit}
-                className="ml-nav-pill"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  padding: '0.36rem 0.85rem',
-                  width: '195px',
-                  gap: '0.45rem',
-                }}
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.2">
-                  <circle cx="11" cy="11" r="8" />
-                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                </svg>
-                <input
-                  type="text"
-                  value={topSearch}
-                  onChange={(e) => setTopSearch(e.target.value)}
-                  placeholder="Quick drug lookup..."
-                  className="ml-topbar-search"
-                  style={{
-                    border: 'none',
-                    background: 'transparent',
-                    outline: 'none',
-                    color: '#FFFFFF',
-                    fontSize: '0.8rem',
-                    width: '100%',
-                  }}
-                />
-              </form>
-            )}
-
             {user ? (
               <div
                 className="ml-nav-pill"

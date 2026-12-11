@@ -1,89 +1,92 @@
+import ast
+import re
+import time
 from fastapi import FastAPI, File, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from src.vision import predict_pill_async
-from src.fda_client import get_fda_label
-from src.chatbot import ask_medical_question
-import json
-import ast
-import re
+from src.fda_client import get_fda_label_async
+from src.chatbot import ask_medical_question_async
 
 app = FastAPI(title="Pill Recognition API")
 
 # Allow React frontend to communicate with the FastAPI backend
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "*"], # Added "*" safety net for testing
+    allow_origins=["http://localhost:5173", "*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Define the data structure for the chatbot request
+
 class ChatRequest(BaseModel):
     drug_name: str
     question: str
 
-# 1. MATCH REACT ENDPOINT & USE ASYNC VISION
+
 @app.post("/scan-pill/")
 async def scan_pill(file: UploadFile = File(...)):
-    print("1. Image received by backend.")
+    start = time.perf_counter()
     image_bytes = await file.read()
-    
-    print("2. Running Gemini Vision API Async...")
-    # Await the async function to prevent blocking the event loop
-    drug_name = await predict_pill_async(image_bytes)
-    
-    print(f"3. Vision model finished! Identified: {drug_name}")
-    
-    # Removed the unnecessary fda_client call here to drastically improve scan latency.
-    # The FDA data is only needed when the user actually asks a question in the chat phase.
+    mime_type = file.content_type or "image/jpeg"
+
+    raw_result = await predict_pill_async(image_bytes, mime_type=mime_type)
+    elapsed_ms = (time.perf_counter() - start) * 1000
+
+    is_error = raw_result.startswith("ERROR:")
+    clean_drug = "Unknown" if is_error else raw_result
+
+    print(f"[SCAN] Identified: {raw_result} ({elapsed_ms:.0f} ms)")
+
     return {
-        "status": "success",
-        "identified_drug": drug_name
+        "status": "error" if is_error else "success",
+        "identified_drug": clean_drug,
+        "drug_name": clean_drug,
+        "error": raw_result if is_error else None,
+        "latency_ms": round(elapsed_ms, 1),
     }
 
 @app.post("/chat/")
 async def chat_about_pill(request: ChatRequest):
-    medical_data = get_fda_label(request.drug_name)
-    
-    # 2. SEAMLESS RAG FALLBACK LOGIC
+    start = time.perf_counter()
+    medical_data = await get_fda_label_async(request.drug_name)
+
     if "error" in medical_data or not medical_data:
-        # If openFDA fails, instruct Gemini to use its internal weights
-        medical_context = "No official FDA record found in the database. You must rely entirely on your general medical knowledge to answer the user's question."
+        medical_context = (
+            "No official FDA record found in the database. You must rely entirely on "
+            "your general medical knowledge to answer the user's question."
+        )
     else:
-        # If openFDA succeeds, ground the model in the government JSON
         medical_context = medical_data
-    
-    ai_response = ask_medical_question(
+
+    ai_response = await ask_medical_question_async(
         drug_name=request.drug_name,
         question=request.question,
-        fda_context=medical_context
+        fda_context=medical_context,
     )
-    
-    # 3. Extract raw output
+
     raw_data = ai_response.content if hasattr(ai_response, "content") else str(ai_response)
     final_answer = str(raw_data)
-    
-    # 4. FORCE-PARSE: Handle Python stringified lists (single quotes)
+
     if isinstance(raw_data, str) and raw_data.strip().startswith("["):
         try:
-            # Safely parse strings with single quotes into real Python objects
             parsed = ast.literal_eval(raw_data)
             if isinstance(parsed, list) and len(parsed) > 0 and isinstance(parsed[0], dict):
                 final_answer = parsed[0].get("text", final_answer)
         except Exception:
-            # Ultimate fallback: Regex to rip the text value directly out of the string
             match = re.search(r"'text':\s*'([^']*)'", raw_data)
             if match:
                 final_answer = match.group(1)
-                
-    # 5. Handle actual Python lists
+
     elif isinstance(raw_data, list) and len(raw_data) > 0 and isinstance(raw_data[0], dict):
         final_answer = raw_data[0].get("text", str(raw_data))
-        
+
+    elapsed_ms = (time.perf_counter() - start) * 1000
+    print(f"[CHAT] {request.drug_name} answered in {elapsed_ms:.0f} ms")
+
     return {
         "drug_name": request.drug_name,
         "question": request.question,
-        "answer": final_answer
+        "answer": final_answer,
     }

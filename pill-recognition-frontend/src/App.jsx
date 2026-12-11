@@ -240,12 +240,12 @@ export default function App() {
     setIsScanning(true);
 
     try {
-      const options = { maxSizeMB: 0.5, maxWidthOrHeight: 1024, useWebWorker: true };
+      const options = { maxSizeMB: 0.35, maxWidthOrHeight: 768, useWebWorker: true };
       const compressedFile = await imageCompression(selectedFile, options);
       const formData = new FormData();
       formData.append('file', compressedFile, selectedFile.name);
 
-      const response = await axios.post('http://localhost:8000/scan-pill/', formData, {
+      const response = await axios.post(${import.meta.env.VITE_API_URL || 'http://localhost:8000'}, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
 

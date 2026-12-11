@@ -1,0 +1,92 @@
+[
+  {
+    "file": "ibuprofen_fda.jpg",
+    "expected": "Ibuprofen",
+    "category": "dailymed_fda"
+  },
+  {
+    "file": "amoxicillin_fda.jpg",
+    "expected": "Amoxicillin",
+    "category": "dailymed_fda"
+  },
+  {
+    "file": "metformin_fda.jpg",
+    "expected": "Metformin",
+    "category": "dailymed_fda"
+  },
+  {
+    "file": "atorvastatin_fda.jpg",
+    "expected": "Atorvastatin",
+    "category": "dailymed_fda"
+  },
+  {
+    "file": "cetirizine_fda.jpg",
+    "expected": "Cetirizine",
+    "category": "dailymed_fda"
+  },
+  {
+    "file": "omeprazole_fda.jpg",
+    "expected": "Omeprazole",
+    "category": "dailymed_fda"
+  },
+  {
+    "file": "azithromycin_fda.jpg",
+    "expected": "Azithromycin",
+    "category": "dailymed_fda"
+  },
+  {
+    "file": "lisinopril_fda.jpg",
+    "expected": "Lisinopril",
+    "category": "dailymed_fda"
+  },
+  {
+    "file": "acetaminophen_fda.jpg",
+    "expected": "Acetaminophen",
+    "category": "dailymed_fda"
+  },
+  {
+    "file": "aspirin_fda.jpg",
+    "expected": "Aspirin",
+    "category": "dailymed_fda"
+  },
+  {
+    "file": "losartan_fda.jpg",
+    "expected": "Losartan",
+    "category": "dailymed_fda"
+  },
+  {
+    "file": "gabapentin_fda.jpg",
+    "expected": "Gabapentin",
+    "category": "dailymed_fda"
+  },
+  {
+    "file": "pantoprazole_fda.jpg",
+    "expected": "Pantoprazole",
+    "category": "dailymed_fda"
+  },
+  {
+    "file": "sertraline_fda.jpg",
+    "expected": "Sertraline",
+    "category": "dailymed_fda"
+  },
+  {
+    "file": "diclofenac_fda.jpg",
+    "expected": "Diclofenac",
+    "category": "dailymed_fda"
+  },
+  {
+    "file": "neg_blank_tablet.jpg",
+    "expected": "Unknown",
+    "category": "negative_control"
+  },
+  {
+    "file": "neg_blurry_frame.jpg",
+    "expected": "Unknown",
+    "category": "negative_control"
+  },
+  {
+    "file": "neg_non_pill.jpg",
+    "expected": "Unknown",
+    "category": "negative_control"
+  }
+]

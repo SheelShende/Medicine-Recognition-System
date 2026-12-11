@@ -2079,3 +2079,90 @@ html, body, #root {
     width: 100%;
   }
 }
+
+/* ==========================================================================
+   DIRECTIONAL TAB-ORDER SLIDE & UNBLUR PAGE TRANSITION
+   ========================================================================== */
+
+.ml-page-slide-right {
+  animation: mlSlideFromRight 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.ml-page-slide-left {
+  animation: mlSlideFromLeft 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.ml-page-fade-up {
+  animation: mlFadeUnblurUp 0.32s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes mlSlideFromRight {
+  0% {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateX(30px);
+  }
+  99% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateX(0);
+  }
+  100% {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+
+@keyframes mlSlideFromLeft {
+  0% {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateX(-30px);
+  }
+  99% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateX(0);
+  }
+  100% {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+
+@keyframes mlFadeUnblurUp {
+  0% {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(16px);
+  }
+  99% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ml-page-slide-right,
+  .ml-page-slide-left,
+  .ml-page-fade-up {
+    animation: mlSimplePageFade 0.2s ease backwards;
+  }
+
+  @keyframes mlSimplePageFade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

@@ -16,6 +16,22 @@ const PROTECTED_NOTICES = {
   recent: 'Sign in to view your synced Recent Scans history.',
 };
 
+const PAGE_ORDER = {
+  home: 0,
+  scanner: 1,
+  cabinet: 2,
+  recent: 3,
+};
+
+function computeSlideDirection(fromPage, toPage) {
+  if (!fromPage || fromPage === toPage) return 'none';
+  if (fromPage === 'auth' || toPage === 'auth') return 'up';
+
+  const fromIdx = PAGE_ORDER[fromPage] ?? 0;
+  const toIdx = PAGE_ORDER[toPage] ?? 0;
+  return toIdx > fromIdx ? 'right' : 'left';
+}
+
 function formatRelativeTime(isoString) {
   if (!isoString) return 'Just now';
   const diffMs = Date.now() - new Date(isoString).getTime();
@@ -29,6 +45,7 @@ function formatRelativeTime(isoString) {
 
 export default function App() {
   const [activePage, setActivePage] = useState('home');
+  const [slideDir, setSlideDir] = useState('none');
 
   // Auth State
   const [user, setUser] = useState(null);
@@ -80,6 +97,7 @@ export default function App() {
           sessionStorage.removeItem('sagerx_post_auth_page');
           sessionStorage.removeItem('medlens_post_auth_page');
           setAuthNotice('');
+          setSlideDir(computeSlideDirection(activePageRef.current, 'home'));
           setActivePage('home');
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -87,6 +105,7 @@ export default function App() {
 
       if (event === 'SIGNED_OUT') {
         setAuthNotice('');
+        setSlideDir(computeSlideDirection(activePageRef.current, 'home'));
         setActivePage('home');
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
@@ -143,8 +162,11 @@ export default function App() {
   }, [user]);
 
   const navigateTo = (page) => {
+    const currentEffective = !user && activePageRef.current !== 'home' ? 'auth' : activePageRef.current;
+
     if (page === 'home' || page === 'auth') {
       setAuthNotice('');
+      setSlideDir(computeSlideDirection(currentEffective, page));
       setActivePage(page);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
@@ -152,12 +174,14 @@ export default function App() {
 
     if (!user) {
       setAuthNotice(PROTECTED_NOTICES[page] || 'Sign in to access this feature.');
+      setSlideDir(computeSlideDirection(currentEffective, 'auth'));
       setActivePage('auth');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
     setAuthNotice('');
+    setSlideDir(computeSlideDirection(currentEffective, page));
     setActivePage(page);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -165,6 +189,7 @@ export default function App() {
   const handleSignOut = async () => {
     await supabase.auth.signOut();
     setAuthNotice('');
+    setSlideDir(computeSlideDirection(activePageRef.current, 'home'));
     setActivePage('home');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -384,6 +409,15 @@ export default function App() {
 
   const effectivePage = !user && activePage !== 'home' ? 'auth' : activePage;
 
+  const transitionClass =
+    slideDir === 'right'
+      ? 'ml-page-slide-right'
+      : slideDir === 'left'
+      ? 'ml-page-slide-left'
+      : slideDir === 'up'
+      ? 'ml-page-fade-up'
+      : '';
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', backgroundColor: '#F7FAF7' }}>
       {/* FLOATING LIGHT-GREEN TOP NAVIGATION BAR */}
@@ -592,7 +626,7 @@ export default function App() {
         </div>
       </header>
 
-      {/* ACTIVE PAGE VIEWPORT */}
+      {/* ACTIVE PAGE VIEWPORT WITH DIRECTIONAL TAB-ORDER SLIDE */}
       <main
         style={{
           flex: 1,
@@ -600,85 +634,88 @@ export default function App() {
           maxWidth: '1340px',
           margin: '0 auto',
           padding: '1.35rem 1.25rem 3.5rem 1.25rem',
+          overflowX: 'clip',
         }}
       >
-        {effectivePage === 'home' && <HomePage onNavigate={navigateTo} />}
+        <div key={effectivePage} className={transitionClass}>
+          {effectivePage === 'home' && <HomePage onNavigate={navigateTo} />}
 
-        {effectivePage === 'auth' && (
-          <div>
-            <AuthPage
-              notice={authNotice}
-              returnTo="home"
-              onAuthSuccess={() => navigateTo('home')}
-            />
-            <div style={{ textAlign: 'center', marginTop: '1.15rem' }}>
-              <button
-                type="button"
-                onClick={() => navigateTo('home')}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#566B5E',
-                  fontSize: '0.86rem',
-                  fontWeight: '600',
-                  cursor: 'pointer',
-                }}
-              >
-                ← Back to Home
-              </button>
-            </div>
-          </div>
-        )}
-
-        {user && effectivePage === 'scanner' && (
-          <ScannerPage
-            selectedFile={selectedFile}
-            previewUrl={previewUrl}
-            isScanning={isScanning}
-            identifiedDrug={identifiedDrug}
-            isInCabinet={isInCabinet}
-            onFileChange={handleFileChange}
-            onScan={handleScan}
-            onManualDrugSelect={handleManualDrugSelect}
-            onToggleCabinet={() => handleSendToCabinet(identifiedDrug)}
-            onTriggerInteraction={handleTriggerInteraction}
-            chatboxElement={
-              <Chatbox
-                drugName={identifiedDrug}
-                externalPrompt={queuedPrompt}
-                threadsByDrug={threadsByDrug}
-                setThreadsByDrug={setThreadsByDrug}
+          {effectivePage === 'auth' && (
+            <div>
+              <AuthPage
+                notice={authNotice}
+                returnTo="home"
+                onAuthSuccess={() => navigateTo('home')}
               />
-            }
-          />
-        )}
+              <div style={{ textAlign: 'center', marginTop: '1.15rem' }}>
+                <button
+                  type="button"
+                  onClick={() => navigateTo('home')}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: '#566B5E',
+                    fontSize: '0.86rem',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                  }}
+                >
+                  ← Back to Home
+                </button>
+              </div>
+            </div>
+          )}
 
-        {user && effectivePage === 'cabinet' && (
-          <CabinetPage
-            cabinet={cabinet}
-            prefillName={prefillMedName}
-            onClearPrefill={() => setPrefillMedName('')}
-            onAddMedication={handleAddToCabinet}
-            onToggleTaken={handleToggleTaken}
-            onToggleStar={handleToggleStar}
-            onUpdateSchedule={handleUpdateSchedule}
-            onRemoveMedication={handleRemoveMedication}
-            onOpenInChat={handleOpenDrugInChat}
-          />
-        )}
+          {user && effectivePage === 'scanner' && (
+            <ScannerPage
+              selectedFile={selectedFile}
+              previewUrl={previewUrl}
+              isScanning={isScanning}
+              identifiedDrug={identifiedDrug}
+              isInCabinet={isInCabinet}
+              onFileChange={handleFileChange}
+              onScan={handleScan}
+              onManualDrugSelect={handleManualDrugSelect}
+              onToggleCabinet={() => handleSendToCabinet(identifiedDrug)}
+              onTriggerInteraction={handleTriggerInteraction}
+              chatboxElement={
+                <Chatbox
+                  drugName={identifiedDrug}
+                  externalPrompt={queuedPrompt}
+                  threadsByDrug={threadsByDrug}
+                  setThreadsByDrug={setThreadsByDrug}
+                />
+              }
+            />
+          )}
 
-        {user && effectivePage === 'recent' && (
-          <RecentScansPage
-            recentScans={recentScans}
-            cabinet={cabinet}
-            identifiedDrug={identifiedDrug}
-            onOpenInChat={handleOpenDrugInChat}
-            onSaveToCabinet={(drugName) => handleSendToCabinet(drugName)}
-            onDeleteScan={handleDeleteScan}
-            onClearHistory={handleClearHistory}
-            onGoToScanner={() => navigateTo('scanner')}
-          />
-        )}
+          {user && effectivePage === 'cabinet' && (
+            <CabinetPage
+              cabinet={cabinet}
+              prefillName={prefillMedName}
+              onClearPrefill={() => setPrefillMedName('')}
+              onAddMedication={handleAddToCabinet}
+              onToggleTaken={handleToggleTaken}
+              onToggleStar={handleToggleStar}
+              onUpdateSchedule={handleUpdateSchedule}
+              onRemoveMedication={handleRemoveMedication}
+              onOpenInChat={handleOpenDrugInChat}
+            />
+          )}
+
+          {user && effectivePage === 'recent' && (
+            <RecentScansPage
+              recentScans={recentScans}
+              cabinet={cabinet}
+              identifiedDrug={identifiedDrug}
+              onOpenInChat={handleOpenDrugInChat}
+              onSaveToCabinet={(drugName) => handleSendToCabinet(drugName)}
+              onDeleteScan={handleDeleteScan}
+              onClearHistory={handleClearHistory}
+              onGoToScanner={() => navigateTo('scanner')}
+            />
+          )}
+        </div>
       </main>
     </div>
   );

@@ -14,7 +14,7 @@ load_dotenv()
 
 app = FastAPI(title="MedLens Pill Recognition API")
 
-raw_origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173")
+raw_origins = os.getenv("ALLOWED_ORIGINS", "https://medicine-recognition-system-five.vercel.app")
 allowed_origins = [origin.strip().rstrip("/") for origin in raw_origins.split(",") if origin.strip()]
 
 app.add_middleware(

@@ -1,14 +1,6 @@
-# Virtual Environments
-**/venv/
-**/.env
-
-# Machine Learning & Data
-**/models/*.h5
-**/models/*.pt
-**/models/*.tflite
-**/data/
-
-# Python caches & VS Code
+.env
+venv/
 __pycache__/
-*.py[cod]
-.vscode/
+*.pyc
+test_dataset/
+benchmark_results.csv

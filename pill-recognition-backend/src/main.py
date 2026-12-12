@@ -1,23 +1,31 @@
 import ast
+import os
 import re
 import time
-from fastapi import FastAPI, File, UploadFile
+from dotenv import load_dotenv
+from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from src.vision import predict_pill_async
 from src.fda_client import get_fda_label_async
 from src.chatbot import ask_medical_question_async
 
-app = FastAPI(title="Pill Recognition API")
+load_dotenv()
 
-# Allow React frontend to communicate with the FastAPI backend
+app = FastAPI(title="MedLens Pill Recognition API")
+
+raw_origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173")
+allowed_origins = [origin.strip().rstrip("/") for origin in raw_origins.split(",") if origin.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "*"],
+    allow_origins=allowed_origins,
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
+
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB limit
 
 
 class ChatRequest(BaseModel):
@@ -25,12 +33,22 @@ class ChatRequest(BaseModel):
     question: str
 
 
+@app.get("/health")
+async def health_check():
+    return {"status": "ok"}
+
+
 @app.post("/scan-pill/")
 async def scan_pill(file: UploadFile = File(...)):
     start = time.perf_counter()
     image_bytes = await file.read()
-    mime_type = file.content_type or "image/jpeg"
 
+    if not image_bytes:
+        raise HTTPException(status_code=400, detail="Empty file uploaded.")
+    if len(image_bytes) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Image exceeds 5 MB limit.")
+
+    mime_type = file.content_type or "image/jpeg"
     raw_result = await predict_pill_async(image_bytes, mime_type=mime_type)
     elapsed_ms = (time.perf_counter() - start) * 1000
 
@@ -46,6 +64,7 @@ async def scan_pill(file: UploadFile = File(...)):
         "error": raw_result if is_error else None,
         "latency_ms": round(elapsed_ms, 1),
     }
+
 
 @app.post("/chat/")
 async def chat_about_pill(request: ChatRequest):

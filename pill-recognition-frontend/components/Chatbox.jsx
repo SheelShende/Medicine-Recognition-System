@@ -131,10 +131,11 @@ export default function Chatbox({
     setLoading(true);
 
     try {
-      const response = await axios.post(${import.meta.env.VITE_API_URL || 'http://localhost:8000'}, {
-        drug_name: drugName,
-        question: trimmed,
-      });
+      const apiBase = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/+$/, '');
+const response = await axios.post(`${apiBase}/chat/`, {
+  drug_name: drugName,
+  question: userMessage,
+});
 
       const answerText = response.data.answer || 'No response received from the medical assistant.';
       setThreadsByDrug((prev) => ({

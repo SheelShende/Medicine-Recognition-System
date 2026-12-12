@@ -245,7 +245,8 @@ export default function App() {
       const formData = new FormData();
       formData.append('file', compressedFile, selectedFile.name);
 
-      const response = await axios.post(${import.meta.env.VITE_API_URL || 'http://localhost:8000'}, formData, {
+      const apiBase = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/+$/, '');
+      const response = await axios.post(`${apiBase}/scan-pill/`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
 

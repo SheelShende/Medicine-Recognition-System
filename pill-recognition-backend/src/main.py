@@ -14,12 +14,15 @@ load_dotenv()
 
 app = FastAPI(title="MedLens Pill Recognition API")
 
-raw_origins = os.getenv("ALLOWED_ORIGINS", "https://medicine-recognition-system-five.vercel.app")
-allowed_origins = [origin.strip().rstrip("/") for origin in raw_origins.split(",") if origin.strip()]
+raw_origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173")
+allowed_origins = [
+    origin.strip().rstrip("/") for origin in raw_origins.split(",") if origin.strip()
+]
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
@@ -33,6 +36,7 @@ class ChatRequest(BaseModel):
     question: str
 
 
+@app.get("/")
 @app.get("/health")
 async def health_check():
     return {"status": "ok"}

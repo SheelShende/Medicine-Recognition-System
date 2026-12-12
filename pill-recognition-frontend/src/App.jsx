@@ -10,6 +10,10 @@ import RecentScansPage from './pages/RecentScansPage';
 import AuthPage from './pages/AuthPage';
 import { MedLensMark } from '../components/MedLensLogo';
 
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || 'https://medlens-u9uu.onrender.com'
+).replace(/\/+$/, '');
+
 const PROTECTED_NOTICES = {
   scanner: 'Sign in to use the Pill Scanner and AI Medical Assistant.',
   cabinet: 'Sign in to access and manage your personal Medicine Cabinet.',
@@ -245,10 +249,10 @@ export default function App() {
       const formData = new FormData();
       formData.append('file', compressedFile, selectedFile.name);
 
-      const apiBase = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/+$/, '');
-      const response = await axios.post(`${apiBase}/scan-pill/`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
+      const apiBase = (import.meta.env.API_BASE_URL || 'https://medlens-u9uu.onrender.com').replace(/\/+$/, '');
+      const response = await axios.post(`${API_BASE_URL}/scan-pill/`, formData, {
+  headers: { 'Content-Type': 'multipart/form-data' },
+});
 
       const detected = response.data.identified_drug || response.data.drug_name;
       if (detected) {

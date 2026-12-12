@@ -2,6 +2,10 @@ import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import ReactMarkdown from 'react-markdown';
 
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || 'https://medlens-u9uu.onrender.com'
+).replace(/\/+$/, '');
+
 function parseBotResponse(rawText) {
   if (!rawText) return { source: null, cleanText: '' };
 
@@ -132,7 +136,7 @@ export default function Chatbox({
 
     try {
       const apiBase = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/+$/, '');
-const response = await axios.post(`${apiBase}/chat/`, {
+const response = await axios.post(`${API_BASE_URL}/chat/`, {
   drug_name: drugName,
   question: userMessage,
 });
